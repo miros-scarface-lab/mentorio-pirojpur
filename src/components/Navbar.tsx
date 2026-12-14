@@ -59,6 +59,9 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
             if (link.href === '#features') label = settings?.custom_texts?.nav_features || label;
             if (link.href === '#how-it-works') label = settings?.custom_texts?.nav_how_it_works || label;
             if (link.href === '#testimonials') label = settings?.custom_texts?.nav_testimonials || label;
+            if (link.href === '#features') label = settings?.custom_texts?.nav_features || label;
+            if (link.href === '#how-it-works') label = settings?.custom_texts?.nav_how_it_works || label;
+            if (link.href === '#testimonials') label = settings?.custom_texts?.nav_testimonials || label;
             if (link.href === '#about') label = settings?.custom_texts?.nav_contact || label;
             
             return (

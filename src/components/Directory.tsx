@@ -71,8 +71,8 @@ export default function Directory({ settings, tutors = [], loading = false, titl
         {!loading && displayTutors.length === 0 && (
           <div className="py-14 text-center bg-slate-50 border border-dashed border-slate-200 rounded-3xl max-w-xl mx-auto">
             <GraduationCap className="w-12 h-12 mx-auto text-slate-300 mb-3" />
-            <p className="text-base font-bold text-slate-700">বর্তমানে কোনো টিউটর তালিকাভুক্ত নেই</p>
-            <p className="text-xs text-slate-400 mt-1">শীঘ্রই নতুন টিউটরদের প্রোফাইল ও প্রজেক্ট প্রদর্শিত হবে।</p>
+            <p className="text-base font-bold text-slate-700">{settings?.custom_texts?.dir_empty_title || 'বর্তমানে কোনো টিউটর তালিকাভুক্ত নেই'}</p>
+            <p className="text-xs text-slate-400 mt-1">{settings?.custom_texts?.dir_empty_subtitle || 'শীঘ্রই নতুন টিউটরদের প্রোফাইল ও প্রজেক্ট প্রদর্শিত হবে।'}</p>
           </div>
         )}
 

@@ -42,8 +42,8 @@ export default function Footer({ settings, brandName = 'Mentorio Pirojpur', desc
           <div className="lg:col-span-1">
             <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} className="flex items-center gap-3 mb-4">
               <img
-                src="/Blue_and_Yellow_Modern_Next_Generation_Academy_Logo.png"
-                alt="Mentorio Pirojpur"
+                src={settings?.custom_texts?.nav_logo_url || "/Blue_and_Yellow_Modern_Next_Generation_Academy_Logo.png"}
+                alt={brandName}
                 className="w-12 h-12 object-contain rounded-xl bg-white p-1"
               />
               <span className="font-display text-lg font-bold text-white">

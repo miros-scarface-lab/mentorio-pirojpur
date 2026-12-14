@@ -27,9 +27,9 @@ export type SiteSettings = {
 export const defaultSiteSettings: SiteSettings = {
   singleton: true,
   brand_name: 'Mentorio Pirojpur',
-  hero_title: 'আপনার সন্তানের জন্য সেরা ও অভিজ্ঞ টিউটর খুঁজুন',
-  hero_description: 'পিরোজপুর বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয়ের (PrSTU) অভিজ্ঞ ও বিশ্বস্ত টিউটরদের সাথে সরাসরি যোগাযোগ করুন। কোনো মধ্যস্বত্বভোগী বা কমিশন ছাড়াই।',
-  hero_badge_text: '১০০% কমিশন-মুক্ত প্ল্যাটফর্ম',
+  hero_title: 'দেশসেরা টিউটর প্যানেলের সাথে আপনার পড়াশোনা এগিয়ে নিন',
+  hero_description: 'অভিজ্ঞ ও বিশ্বস্ত টিউটরদের কাছ থেকে আপনার প্রয়োজন অনুযায়ী অনলাইন ও অফলাইন সাপোর্ট নিন। কোনো মাধ্যম বা লুকানো ফি ছাড়াই সরাসরি যোগাযোগ।',
+  hero_badge_text: 'শিক্ষা ও টিউশন সেবা',
   hero_image_url: '/hero-image.png',
   features_title: 'আমাদের প্ল্যাটফর্মের বিশেষ সুবিধাসমূহ',
   features_subtitle: 'অভিভাবক ও শিক্ষকদের মধ্যে সরাসরি যোগাযোগের সুবিধাজনক সিস্টেম।',

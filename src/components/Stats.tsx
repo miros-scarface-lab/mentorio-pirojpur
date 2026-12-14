@@ -85,8 +85,8 @@ export default function Stats({ settings }: { settings?: SiteSettings | null }) 
                 <div className="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 mx-auto flex items-center justify-center">
                   <MapPin className="w-6 h-6" />
                 </div>
-                <h4 className="text-white font-bold text-base">পিরোজপুর ও আশেপাশের এলাকা</h4>
-                <p className="text-xs text-slate-400 font-medium">যাচাইকৃত হোম ও অনলাইন টিউটরিং সার্ভিস</p>
+                <h4 className="text-white font-bold text-base">{settings?.custom_texts?.stats_map_area_title || 'পিরোজপুর ও আশেপাশের এলাকা'}</h4>
+                <p className="text-xs text-slate-400 font-medium">{settings?.custom_texts?.stats_map_area_subtitle || 'যাচাইকৃত হোম ও অনলাইন টিউটরিং সার্ভিস'}</p>
               </div>
             </div>
           </div>
