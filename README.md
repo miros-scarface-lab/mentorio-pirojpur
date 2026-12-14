@@ -79,6 +79,20 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 
 The app uses these values in `src/lib/supabase.ts` to connect to Supabase.
 
+### Admin access
+
+Admin login uses Supabase Auth email/password accounts; there is no built-in admin password.
+In Supabase Authentication, create an admin user and confirm its email. Then grant that
+user CMS access from the SQL Editor, replacing the email below:
+
+```sql
+INSERT INTO public.site_admins (user_id)
+SELECT id FROM auth.users WHERE email = 'admin@example.com'
+ON CONFLICT (user_id) DO NOTHING;
+```
+
+Sign in at `/admin` using that exact email and the password set in Supabase Auth.
+
 ### 4. Run the development server
 
 ```bash

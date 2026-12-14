@@ -1,5 +1,11 @@
-const SUPABASE_URL = 'https://htenehyaznqyhibqoqlc.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0ZW5laHlhem5xeWhpYnFvcWxjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMDUyMTgsImV4cCI6MjEwNjY4MTIxOH0.DtqS5OI0Bhbza7CCbXMnsCZU2wjxPrPprJAfDlLr10s';
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !ADMIN_EMAIL || !ADMIN_PASSWORD) {
+  throw new Error('Set SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL, and ADMIN_PASSWORD.');
+}
 
 async function syncCleanSettings() {
   console.log('Logging in as admin...');
@@ -10,8 +16,8 @@ async function syncCleanSettings() {
       'apikey': SUPABASE_ANON_KEY,
     },
     body: JSON.stringify({
-      email: 'admins@nextgentutors.com',
-      password: '12340987',
+      email: ADMIN_EMAIL,
+      password: ADMIN_PASSWORD,
     }),
   });
   const loginData = await loginRes.json();

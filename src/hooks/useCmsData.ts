@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { defaultSiteSettings } from '@/types/cms';
 import type { CmsData, SiteSettings, TestimonialRecord, TuitionPost, Tutor, QuickQuestionRecord } from '@/types/cms';
 
-export const CMS_CACHE_KEY = 'mentorio_cms_data_cache_v2';
+export const CMS_CACHE_KEY = 'mentorio_cms_data_cache_v3';
 
 function getInitialData(): CmsData {
   if (typeof window !== 'undefined') {
@@ -58,12 +58,28 @@ export function useCmsData() {
       const settingsData = settingsResult.data ? { ...defaultSiteSettings, ...settingsResult.data } : defaultSiteSettings;
       const rawCustomTexts = settingsData.custom_texts || {};
 
-      const tutorsList = (tutorsResult.data ?? []).map((tutor: any) => ({
-        ...tutor,
-        projects: (Array.isArray(tutor.projects) && tutor.projects.length > 0)
-          ? tutor.projects
-          : (rawCustomTexts[`tutor_projects_${tutor.id}`] || tutor.projects || []),
-      })) as Tutor[];
+      const tutorsList = (tutorsResult.data ?? []).map((tutor: any) => {
+        const fallbackProjects = rawCustomTexts[`tutor_projects_${tutor.id}`];
+        return {
+          ...tutor,
+          department: typeof tutor.department === 'string' ? tutor.department : '',
+          student_level: typeof tutor.student_level === 'string' ? tutor.student_level : '',
+          whatsapp_number: typeof tutor.whatsapp_number === 'string' && tutor.whatsapp_number
+            ? tutor.whatsapp_number
+            : '01318126412',
+          headline: typeof tutor.headline === 'string' ? tutor.headline : '',
+          bio: typeof tutor.bio === 'string' ? tutor.bio : '',
+          subjects: Array.isArray(tutor.subjects) ? tutor.subjects.filter(Boolean) : [],
+          location: typeof tutor.location === 'string' ? tutor.location : '',
+          avatar_url: typeof tutor.avatar_url === 'string' ? tutor.avatar_url : '',
+          rating: Number.isFinite(Number(tutor.rating)) ? Number(tutor.rating) : 5,
+          is_verified: Boolean(tutor.is_verified),
+          is_featured: Boolean(tutor.is_featured),
+          projects: (Array.isArray(tutor.projects) && tutor.projects.length > 0)
+            ? tutor.projects
+            : (Array.isArray(fallbackProjects) ? fallbackProjects : []),
+        };
+      }) as Tutor[];
 
       // Sort featured tutors first
       tutorsList.sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
@@ -94,7 +110,7 @@ export function useCmsData() {
     void load();
 
     const handleSync = () => {
-      setData(getInitialData());
+      void load();
     };
     window.addEventListener('mentorio_cms_updated', handleSync);
     window.addEventListener('storage', handleSync);

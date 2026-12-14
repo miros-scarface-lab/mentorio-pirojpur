@@ -231,7 +231,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
                         <div className="mt-4">
                           <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">বিষয়সমূহ:</p>
                           <div className="flex flex-wrap gap-1.5">
-                            {tutor.subjects.map((subject) => (
+                            {(Array.isArray(tutor.subjects) ? tutor.subjects : []).map((subject) => (
                               <span
                                 key={subject}
                                 className="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100"

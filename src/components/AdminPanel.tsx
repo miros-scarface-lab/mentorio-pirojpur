@@ -21,6 +21,8 @@ import {
   Briefcase,
   Link as LinkIcon,
   ExternalLink,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { SiteSettings, TestimonialRecord, TuitionPost, Tutor, QuickQuestionRecord, TuitionRequest, TutorProject } from '@/types/cms';
@@ -114,8 +116,9 @@ const emptyTestimonial: TestimonialForm = {
 export default function AdminPanel() {
   const [sessionReady, setSessionReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [tab, setTab] = useState<AdminTab>('dashboard');
 
@@ -160,6 +163,15 @@ export default function AdminPanel() {
       const customTexts = (rawSettings.custom_texts || {}) as Record<string, any>;
       const mappedTutors: Tutor[] = (tutorsResult.data as Tutor[]).map((t) => ({
         ...t,
+        department: typeof t.department === 'string' ? t.department : '',
+        student_level: typeof t.student_level === 'string' ? t.student_level : '',
+        whatsapp_number: typeof t.whatsapp_number === 'string' && t.whatsapp_number ? t.whatsapp_number : '01318126412',
+        headline: typeof t.headline === 'string' ? t.headline : '',
+        bio: typeof t.bio === 'string' ? t.bio : '',
+        subjects: Array.isArray(t.subjects) ? t.subjects.filter(Boolean) : [],
+        location: typeof t.location === 'string' ? t.location : '',
+        avatar_url: typeof t.avatar_url === 'string' ? t.avatar_url : '',
+        rating: Number.isFinite(Number(t.rating)) ? Number(t.rating) : 5,
         projects: (t.projects && Array.isArray(t.projects) && t.projects.length > 0)
           ? t.projects
           : ((customTexts[`tutor_projects_${t.id}`] as unknown as TutorProject[]) || t.projects || []),
@@ -191,13 +203,26 @@ export default function AdminPanel() {
   const checkSession = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) {
+      setIsAdmin(false);
       setSessionReady(true);
       return;
     }
-    const { data: adminResult } = await supabase.rpc('is_site_admin');
+    const { data: adminResult, error } = await supabase.rpc('is_site_admin');
+    if (error) {
+      setIsAdmin(false);
+      setAuthError(`Could not verify admin access: ${error.message}`);
+      setSessionReady(true);
+      return;
+    }
+
     setIsAdmin(Boolean(adminResult));
     setSessionReady(true);
-    if (adminResult) await loadCms();
+    if (adminResult) {
+      setAuthError('');
+      await loadCms();
+    } else {
+      setAuthError('This Supabase Auth account is not authorized as a site admin.');
+    }
   }, [loadCms]);
 
   useEffect(() => {
@@ -216,19 +241,9 @@ export default function AdminPanel() {
   const handleAuth = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError('');
-    const inputVal = username.trim();
-    const loginEmail = inputVal.includes('@')
-      ? inputVal
-      : (inputVal.toLowerCase() === 'admins' ? 'admins@nextgentutors.com' : `${inputVal}@mentoriopirojpur.com`);
-    let result = await supabase.auth.signInWithPassword({ email: loginEmail, password });
-    if (result.error && !inputVal.includes('@')) {
-      const altEmail = loginEmail.includes('nextgentutors.com')
-        ? `${inputVal}@mentoriopirojpur.com`
-        : 'admins@nextgentutors.com';
-      result = await supabase.auth.signInWithPassword({ email: altEmail, password });
-    }
+    const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (result.error) {
-      setAuthError('Invalid username or password.');
+      setAuthError(result.error.message);
       return;
     }
   };
@@ -244,6 +259,11 @@ export default function AdminPanel() {
     }
     showNotification(success);
     await loadCms();
+    try {
+      localStorage.removeItem('mentorio_cms_data_cache_v2');
+      localStorage.removeItem('mentorio_cms_data_cache_v3');
+    } catch {}
+    window.dispatchEvent(new Event('mentorio_cms_updated'));
     return true;
   };
 
@@ -256,6 +276,7 @@ export default function AdminPanel() {
     if (ok) {
       try {
         localStorage.removeItem('mentorio_cms_data_cache_v2');
+        localStorage.removeItem('mentorio_cms_data_cache_v3');
       } catch {}
       window.dispatchEvent(new Event('mentorio_cms_updated'));
     }
@@ -279,8 +300,12 @@ export default function AdminPanel() {
         success = true;
       } else {
         const errMsg = updateRes.error.message || '';
-        if (errMsg.includes('projects') || updateRes.error.code === 'PGRST204') {
-          const { projects: _, ...cleanPayload } = payload;
+        if (errMsg.includes('projects') || errMsg.includes('department') || errMsg.includes('student_level') || errMsg.includes('whatsapp_number') || updateRes.error.code === 'PGRST204') {
+          const cleanPayload = { ...payload };
+          delete (cleanPayload as any).projects;
+          delete (cleanPayload as any).department;
+          delete (cleanPayload as any).student_level;
+          delete (cleanPayload as any).whatsapp_number;
           const fallbackRes = await supabase.from('tutors').update(cleanPayload).eq('id', editingId);
           if (!fallbackRes.error) {
             const updatedTexts = {
@@ -303,8 +328,12 @@ export default function AdminPanel() {
         success = true;
       } else {
         const errMsg = insertRes.error.message || '';
-        if (errMsg.includes('projects') || insertRes.error.code === 'PGRST204') {
-          const { projects: _, ...cleanPayload } = payload;
+        if (errMsg.includes('projects') || errMsg.includes('department') || errMsg.includes('student_level') || errMsg.includes('whatsapp_number') || insertRes.error.code === 'PGRST204') {
+          const cleanPayload = { ...payload };
+          delete (cleanPayload as any).projects;
+          delete (cleanPayload as any).department;
+          delete (cleanPayload as any).student_level;
+          delete (cleanPayload as any).whatsapp_number;
           const fallbackRes = await supabase.from('tutors').insert(cleanPayload).select().single();
           if (!fallbackRes.error && fallbackRes.data) {
             const newId = fallbackRes.data.id;
@@ -331,6 +360,11 @@ export default function AdminPanel() {
       setEditingId(null);
       setProjectForm({ title: '', description: '', image_url: '', link_url: '' });
       await loadCms();
+      try {
+        localStorage.removeItem('mentorio_cms_data_cache_v2');
+        localStorage.removeItem('mentorio_cms_data_cache_v3');
+      } catch {}
+      window.dispatchEvent(new Event('mentorio_cms_updated'));
     }
   };
 
@@ -654,7 +688,7 @@ export default function AdminPanel() {
       whatsapp_number: item.whatsapp_number || '01318126412',
       headline: item.headline,
       bio: item.bio,
-      subjects: item.subjects,
+      subjects: Array.isArray(item.subjects) ? item.subjects : [],
       location: item.location,
       avatar_url: item.avatar_url,
       rating: item.rating,
@@ -714,25 +748,38 @@ export default function AdminPanel() {
             <Shield className="w-7 h-7" />
           </div>
           <h1 className="text-3xl font-bold text-ink-900">Admin Login</h1>
-          <p className="mt-3 text-ink-600">Sign in with your administrator credentials to manage website content.</p>
+          <p className="mt-3 text-ink-600">Sign in with the email and password for your Supabase Auth admin account.</p>
           <form onSubmit={handleAuth} className="mt-7 space-y-4">
             <input
               required
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Admin email"
               className="admin-input"
             />
-            <input
-              required
-              minLength={6}
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="admin-input"
-            />
+            <div className="relative">
+              <input
+                required
+                minLength={6}
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="admin-input pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 flex items-center px-4 text-ink-500 hover:text-primary-600"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             {authError && <p className="rounded-xl bg-error-50 px-4 py-3 text-sm text-error-700">{authError}</p>}
             <button className="w-full admin-button" type="submit">
               Sign in

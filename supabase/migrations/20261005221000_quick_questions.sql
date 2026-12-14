@@ -12,13 +12,21 @@ CREATE TABLE IF NOT EXISTS public.quick_questions (
 
 ALTER TABLE public.quick_questions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow public read access on quick_questions"
+  ON public.quick_questions;
 CREATE POLICY "Allow public read access on quick_questions"
-  ON public.quick_questions FOR SELECT
+  ON public.quick_questions FOR SELECT TO anon, authenticated
   USING (true);
 
+DROP POLICY IF EXISTS "Allow admin all access on quick_questions"
+  ON public.quick_questions;
 CREATE POLICY "Allow admin all access on quick_questions"
-  ON public.quick_questions FOR ALL
-  USING (auth.uid() IN (SELECT id FROM admins));
+  ON public.quick_questions FOR ALL TO authenticated
+  USING (public.is_site_admin())
+  WITH CHECK (public.is_site_admin());
+
+GRANT SELECT ON TABLE public.quick_questions TO anon, authenticated;
+GRANT ALL ON TABLE public.quick_questions TO authenticated;
 
 -- Seed default questions
 INSERT INTO public.quick_questions (icon_name, question, answer, action_url, action_text, sort_order) VALUES

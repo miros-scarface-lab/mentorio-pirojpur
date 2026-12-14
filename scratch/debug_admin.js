@@ -1,15 +1,21 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://htenehyaznqyhibqoqlc.supabase.co';
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0ZW5laHlhem5xeWhpYnFvcWxjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMDUyMTgsImV4cCI6MjEwNjY4MTIxOH0.DtqS5OI0Bhbza7CCbXMnsCZU2wjxPrPprJAfDlLr10s';
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY;
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPassword = process.env.ADMIN_PASSWORD;
+
+if (!supabaseUrl || !supabaseKey || !adminEmail || !adminPassword) {
+  throw new Error('Set SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL, and ADMIN_PASSWORD.');
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function debugAll() {
-  console.log('1. Signing in with admins / 12340987...');
+  console.log('1. Signing in with configured admin email...');
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-    email: 'admins@nextgentutors.com',
-    password: '12340987',
+    email: adminEmail,
+    password: adminPassword,
   });
 
   if (authError) {

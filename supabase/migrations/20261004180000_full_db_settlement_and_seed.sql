@@ -3,7 +3,7 @@
 
   1. Enhancements
     - Adds `username` and `email` columns to `public.site_admins` table for full readability.
-    - Seeds default admin account (`admins` / `12340987` -> `admins@nextgentutors.com`).
+    - Admin users are provisioned separately through Supabase Auth.
     - Seeds rich default sample Tutors, Tuition Posts, and Testimonials so the website directory is populated out of the box.
 
   2. Security
@@ -14,55 +14,10 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 -- Upgrade site_admins table structure if needed
-ALTER TABLE public.site_admins ADD COLUMN IF NOT EXISTS username text DEFAULT 'admins';
-ALTER TABLE public.site_admins ADD COLUMN IF NOT EXISTS email text DEFAULT 'admins@nextgentutors.com';
+ALTER TABLE public.site_admins ADD COLUMN IF NOT EXISTS username text;
+ALTER TABLE public.site_admins ADD COLUMN IF NOT EXISTS email text;
 
--- 1. Seed Default Admin User
-DO $$
-DECLARE
-  admin_user_id uuid := 'a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d';
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'admins@nextgentutors.com') THEN
-    INSERT INTO auth.users (
-      instance_id,
-      id,
-      aud,
-      role,
-      email,
-      encrypted_password,
-      email_confirmed_at,
-      raw_app_meta_data,
-      raw_user_meta_data,
-      is_super_admin,
-      created_at,
-      updated_at
-    ) VALUES (
-      '00000000-0000-0000-0000-000000000000',
-      admin_user_id,
-      'authenticated',
-      'authenticated',
-      'admins@nextgentutors.com',
-      extensions.crypt('12340987', extensions.gen_salt('bf')),
-      now(),
-      '{"provider": "email", "providers": ["email"]}',
-      '{"username": "admins"}',
-      false,
-      now(),
-      now()
-    );
-
-    INSERT INTO public.site_admins (user_id, username, email)
-    VALUES (admin_user_id, 'admins', 'admins@nextgentutors.com')
-    ON CONFLICT (user_id) DO UPDATE SET username = 'admins', email = 'admins@nextgentutors.com';
-  ELSE
-    SELECT id INTO admin_user_id FROM auth.users WHERE email = 'admins@nextgentutors.com';
-    INSERT INTO public.site_admins (user_id, username, email)
-    VALUES (admin_user_id, 'admins', 'admins@nextgentutors.com')
-    ON CONFLICT (user_id) DO UPDATE SET username = 'admins', email = 'admins@nextgentutors.com';
-  END IF;
-END $$;
-
--- 2. Seed Sample Tutors (if none exist)
+-- Seed sample tutors (if none exist)
 INSERT INTO public.tutors (id, name, headline, bio, subjects, location, avatar_url, rating, is_verified, is_featured)
 SELECT 
   gen_random_uuid(),
