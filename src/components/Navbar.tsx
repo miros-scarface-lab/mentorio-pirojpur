@@ -33,8 +33,8 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
       <nav className="container-max flex items-center justify-between py-4">
         <a href="/" onClick={(e) => handleNavClick(e, '/')} className="flex items-center gap-3 group">
           <img
-            src={settings?.custom_texts?.nav_logo_url || "/Blue_and_Yellow_Modern_Next_Generation_Academy_Logo.png"}
-            alt={settings?.brand_name || "Mentorio Pirojpur"}
+            src={settings?.custom_texts?.nav_logo_url || ''}
+            alt={settings?.brand_name || ''}
             className="w-12 h-12 object-contain group-hover:scale-105 transition-transform"
           />
           <span className="font-display text-xl font-bold tracking-tight text-ink-900">
@@ -42,28 +42,13 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
               <>
                 {settings.brand_name.split(' ')[0]} <span className="text-primary-600">{settings.brand_name.split(' ').slice(1).join(' ')}</span>
               </>
-            ) : (
-              <>
-                Mentorio <span className="text-primary-600">Pirojpur</span>
-              </>
-            )}
+            ) : null}
           </span>
         </a>
 
         <ul className="hidden md:flex items-center gap-8">
           {navLinks.map((link) => {
-            let label = link.label;
-            if (link.href === '#home') label = settings?.custom_texts?.nav_home || label;
-            if (link.href === '/tutors') label = settings?.custom_texts?.nav_find_tutor || label;
-            if (link.href === '/request-tuition') label = settings?.custom_texts?.nav_tutor_request || label;
-            if (link.href === '#features') label = settings?.custom_texts?.nav_features || label;
-            if (link.href === '#how-it-works') label = settings?.custom_texts?.nav_how_it_works || label;
-            if (link.href === '#testimonials') label = settings?.custom_texts?.nav_testimonials || label;
-            if (link.href === '#features') label = settings?.custom_texts?.nav_features || label;
-            if (link.href === '#how-it-works') label = settings?.custom_texts?.nav_how_it_works || label;
-            if (link.href === '#testimonials') label = settings?.custom_texts?.nav_testimonials || label;
-            if (link.href === '#about') label = settings?.custom_texts?.nav_contact || label;
-            
+            const label = settings?.custom_texts?.[link.key] || '';
             return (
               <li key={link.href}>
                 <a
@@ -81,19 +66,19 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
 
         <div className="hidden md:flex items-center gap-3">
           <a
-            href={settings?.custom_texts?.footer_wa_link || "https://wa.me/8801318126412"}
+            href={settings?.custom_texts?.footer_wa_link || ''}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 px-5 py-2.5 rounded-full shadow-lg shadow-emerald-600/30 hover:shadow-xl hover:shadow-emerald-600/40 transition-all hover:scale-105"
           >
-            {settings?.custom_texts?.nav_whatsapp_btn || "দ্রুত যোগাযোগ (WhatsApp)"}
+            {settings?.custom_texts?.nav_whatsapp_btn || ''}
           </a>
         </div>
 
         <button
           className="md:hidden p-2 text-ink-700"
           onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle menu"
+          aria-label={settings?.custom_texts?.nav_toggle_menu || ''}
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -103,14 +88,7 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
         <div className="md:hidden bg-white border-t border-ink-100 animate-fade-in">
           <ul className="container-max py-4 flex flex-col gap-1">
             {navLinks.map((link) => {
-              let label = link.label;
-              if (link.href === '#home') label = settings?.custom_texts?.nav_home || label;
-              if (link.href === '/tutors') label = settings?.custom_texts?.nav_find_tutor || label;
-              if (link.href === '#features') label = settings?.custom_texts?.nav_tutor_request || label;
-              if (link.href === '#how-it-works') label = settings?.custom_texts?.nav_how_it_works || label;
-              if (link.href === '#testimonials') label = settings?.custom_texts?.nav_testimonials || label;
-              if (link.href === '#about') label = settings?.custom_texts?.nav_contact || label;
-              
+              const label = settings?.custom_texts?.[link.key] || '';
               return (
                 <li key={link.href}>
                   <a
@@ -125,12 +103,12 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
             })}
             <li className="pt-3">
               <a
-                href={settings?.custom_texts?.footer_wa_link || "https://wa.me/8801318126412"}
+                href={settings?.custom_texts?.footer_wa_link || ''}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block text-center text-sm font-bold text-white bg-emerald-600 px-4 py-2.5 rounded-full"
               >
-                {settings?.custom_texts?.nav_whatsapp_btn || "দ্রুত যোগাযোগ (WhatsApp)"}
+                {settings?.custom_texts?.nav_whatsapp_btn || ''}
               </a>
             </li>
           </ul>

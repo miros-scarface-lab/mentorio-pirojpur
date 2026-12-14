@@ -20,25 +20,25 @@ type TutorsPageProps = {
   settings?: SiteSettings | null;
 };
 
-export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', settings }: TutorsPageProps) {
+export default function TutorsPage({ tutors, brandName = '', settings }: TutorsPageProps) {
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [selectedTutor, setSelectedTutor] = useState<Tutor | null>(null);
 
   const departments = [
-    { id: 'all', label: settings?.custom_texts?.filter_all || 'সকল টিউটর' }
+    { id: 'all', label: settings?.custom_texts?.filter_all || '' }
   ];
 
   const dynamicFilters = [
-    { id: 'filter_1', labelKey: 'filter_1_label', keywordKey: 'filter_1_keyword', defaultLabel: 'ইঞ্জিনিয়ারিং', defaultKeywords: ['engineering', 'eng', 'ইঞ্জিনিয়ারিং', 'eee', 'cse', 'ce', 'me'] },
-    { id: 'filter_2', labelKey: 'filter_2_label', keywordKey: 'filter_2_keyword', defaultLabel: 'গণিত', defaultKeywords: ['math', 'গণিত'] },
-    { id: 'filter_3', labelKey: 'filter_3_label', keywordKey: 'filter_3_keyword', defaultLabel: 'মনোবিজ্ঞান', defaultKeywords: ['psychology', 'মনোবিজ্ঞান'] },
-    { id: 'filter_4', labelKey: 'filter_4_label', keywordKey: 'filter_4_keyword', defaultLabel: 'পরিসংখ্যান', defaultKeywords: ['stat', 'statistics', 'পরিসংখ্যান'] },
+    { id: 'filter_1', labelKey: 'filter_1_label', keywordKey: 'filter_1_keyword' },
+    { id: 'filter_2', labelKey: 'filter_2_label', keywordKey: 'filter_2_keyword' },
+    { id: 'filter_3', labelKey: 'filter_3_label', keywordKey: 'filter_3_keyword' },
+    { id: 'filter_4', labelKey: 'filter_4_label', keywordKey: 'filter_4_keyword' },
     { id: 'filter_5', labelKey: 'filter_5_label', keywordKey: 'filter_5_keyword' },
     { id: 'filter_6', labelKey: 'filter_6_label', keywordKey: 'filter_6_keyword' },
   ];
 
   dynamicFilters.forEach(f => {
-    const label = settings?.custom_texts?.[f.labelKey] || f.defaultLabel;
+    const label = settings?.custom_texts?.[f.labelKey] || '';
     if (label) {
       departments.push({ id: f.id, label });
     }
@@ -52,9 +52,9 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
     
     if (activeFilter) {
       const keywordsStr = settings?.custom_texts?.[activeFilter.keywordKey];
-      const keywords = keywordsStr 
+      const keywords = keywordsStr
         ? keywordsStr.split(',').map((k: string) => k.trim().toLowerCase()).filter(Boolean)
-        : (activeFilter.defaultKeywords || []);
+        : [];
       
       return keywords.some((k: string) => dept.includes(k));
     }
@@ -83,16 +83,16 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-indigo-600 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{settings?.custom_texts?.tutors_back_home || 'হোমে ফিরে যান'}</span>
+              <span>{settings?.custom_texts?.tutors_back_home || ''}</span>
             </a>
             <a
-              href={settings?.custom_texts?.footer_wa_link || "https://wa.me/8801318126412"}
+              href={settings?.custom_texts?.footer_wa_link || ''}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl shadow-sm transition-all hover:scale-105"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>{settings?.custom_texts?.nav_whatsapp_btn || 'হোয়াটসঅ্যাপ যোগাযোগ'}</span>
+              <span>{settings?.custom_texts?.nav_whatsapp_btn || ''}</span>
             </a>
           </div>
         </div>
@@ -105,13 +105,13 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
           <div className="container-max relative z-10 text-center max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4">
               <Users className="w-4 h-4 text-indigo-400" />
-              <span>Mentorio Pirojpur • {tutors.length} জন যাচাইকৃত টিউটর</span>
+              <span>{settings?.brand_name || ''} • {tutors.length} {settings?.custom_texts?.tutors_verified_label || ''}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              {settings?.custom_texts?.tutors_page_title || 'আমাদের সকল অভিজ্ঞ ও যাচাইকৃত টিউটরবৃন্দ'}
+              {settings?.custom_texts?.tutors_page_title || ''}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed font-medium">
-              {settings?.custom_texts?.tutors_page_subtitle || 'পিরোজপুর বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয়ের (PrSTU) অভিজ্ঞ টিউটরদের সাথে কোনো কমিশন ছাড়াই সরাসরি যোগাযোগ করুন।'}
+              {settings?.custom_texts?.tutors_page_subtitle || ''}
             </p>
           </div>
         </section>
@@ -121,7 +121,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
           {/* Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 mb-8 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider px-2 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-indigo-600" /> ফিল্টার:
+              <Filter className="w-3.5 h-3.5 text-indigo-600" /> {settings?.custom_texts?.dir_filter_label || ''}
             </span>
             {departments.map((dept) => (
               <button
@@ -142,7 +142,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
             <h2 className="text-xl font-bold text-slate-900">
               {selectedDept !== 'all'
                 ? `${departments.find((d) => d.id === selectedDept)?.label} (${filteredTutors.length})`
-                : `সকল টিউটর (${filteredTutors.length})`}
+                : `${settings?.custom_texts?.tutors_filter_all_results || ''} (${filteredTutors.length})`}
             </h2>
           </div>
 
@@ -150,10 +150,10 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
           {filteredTutors.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredTutors.map((tutor) => {
-                const rawPhone = tutor.whatsapp_number || '01318126412';
+                const rawPhone = tutor.whatsapp_number || settings?.contact_phone || '';
                 const cleanPhone = rawPhone.replace(/\D/g, '').replace(/^0/, '880');
                 const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                  `হ্যালো! আমি Mentorio Pirojpur ওয়েবসাইটে ${tutor.name}-এর প্রোফাইল দেখে যোগাযোগ করছি।`
+                  (settings?.custom_texts?.tutor_modal_contact_msg || '').replace('{tutor_name}', tutor.name)
                 )}`;
 
                 return (
@@ -180,17 +180,18 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
                           </div>
                         )}
 
-                        {/* Rating Badge */}
-                        <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 text-xs font-bold text-slate-900 border border-slate-200/60">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{(tutor.rating || 5.0).toFixed(1)}</span>
-                        </div>
+                        {tutor.rating > 0 && (
+                          <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 text-xs font-bold text-slate-900 border border-slate-200/60">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span>{tutor.rating.toFixed(1)}</span>
+                          </div>
+                        )}
 
                         {/* Verified Badge */}
                         {tutor.is_verified && (
                           <div className="absolute top-3 right-3 bg-emerald-600 text-white px-2.5 py-1 rounded-lg shadow-md flex items-center gap-1 text-xs font-bold">
                             <ShieldCheck className="w-4 h-4" />
-                            <span>{settings?.custom_texts?.hero_stat_verified || 'যাচাইকৃত'}</span>
+                            <span>{settings?.custom_texts?.hero_stat_verified || ''}</span>
                           </div>
                         )}
 
@@ -198,7 +199,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
                         {tutor.projects && tutor.projects.length > 0 && (
                           <div className="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md text-white px-3 py-1 rounded-full shadow-md flex items-center gap-1.5 text-[11px] font-bold">
                             <Briefcase className="w-3.5 h-3.5 text-amber-400" />
-                            <span>{tutor.projects.length}টি প্রজেক্ট</span>
+                            <span>{tutor.projects.length} {settings?.custom_texts?.tutor_project_count || ''}</span>
                           </div>
                         )}
                       </div>
@@ -214,12 +215,12 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
 
                         <p className="text-xs sm:text-sm font-semibold text-indigo-600 mt-1 flex items-center gap-1.5">
                           <GraduationCap className="w-4 h-4 shrink-0" />
-                          <span>{tutor.department || (tutor as any).university || tutor.headline || 'সাধারণ ইনস্ট্রাক্টর'}</span>
+                          <span>                          {tutor.department || tutor.headline || ''}</span>
                         </p>
 
                         {tutor.student_level && (
                           <p className="text-xs font-semibold text-slate-500 mt-1">
-                            শিক্ষার্থীর অবস্থান: {tutor.student_level}
+                            {settings?.custom_texts?.tutor_student_level_label || ''}: {tutor.student_level}
                           </p>
                         )}
 
@@ -229,7 +230,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
 
                         {/* Subjects */}
                         <div className="mt-4">
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">বিষয়সমূহ:</p>
+                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">{settings?.custom_texts?.tutor_subjects_label || ''}:</p>
                           <div className="flex flex-wrap gap-1.5">
                             {(Array.isArray(tutor.subjects) ? tutor.subjects : []).map((subject) => (
                               <span
@@ -245,7 +246,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
                         {/* Location */}
                         <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs font-medium text-slate-500">
                           <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          <span>{tutor.location || 'পিরোজপুর, বাংলাদেশ'}</span>
+                          <span>{tutor.location || settings?.custom_texts?.tutor_location_fallback || ''}</span>
                         </div>
                       </div>
                     </div>
@@ -259,14 +260,14 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
                         className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-lg shadow-sm transition-all"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        <span>{settings?.custom_texts?.tutor_modal_contact || 'মেসেজ দিন (WhatsApp)'}</span>
+                        <span>{settings?.custom_texts?.tutor_modal_contact || ''}</span>
                       </a>
                       <button
                         onClick={() => setSelectedTutor(tutor)}
                         className="w-full inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-800 font-bold text-xs py-2.5 px-4 rounded-xl border border-slate-200 hover:border-indigo-200 transition-colors"
                       >
                         <Briefcase className="w-3.5 h-3.5 text-indigo-600" />
-                        <span>{settings?.custom_texts?.dir_btn_view_profile || 'সম্পূর্ণ প্রোফাইল ও প্রজেক্ট দেখুন'}</span>
+                        <span>{settings?.custom_texts?.dir_btn_view_profile || ''}</span>
                       </button>
                     </div>
                   </article>
@@ -278,9 +279,9 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
               <div className="w-14 h-14 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
                 <Search className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-slate-800">কোনো টিউটর পাওয়া যায়নি</h3>
+              <h3 className="text-lg font-bold text-slate-800">{settings?.custom_texts?.dir_empty_search_title || ''}</h3>
               <p className="mt-2 text-xs sm:text-sm text-slate-500 max-w-md mx-auto font-medium">
-                আপনার অনুসন্ধানের সাপেক্ষে কোনো ফলাফল পাওয়া যায়নি। অনুগ্রহ করে অন্য ফিল্টার চেষ্টা করুন।
+                {settings?.custom_texts?.dir_empty_search_desc || ''}
               </p>
               <button
                 onClick={() => {
@@ -288,7 +289,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
                 }}
                 className="mt-5 inline-flex items-center gap-2 bg-indigo-600 text-white text-xs font-bold px-5 py-2.5 rounded-lg shadow hover:bg-indigo-700 transition-colors"
               >
-                সকল টিউটর রিসেট করুন
+                {settings?.custom_texts?.dir_reset_filters || ''}
               </button>
             </div>
           )}
@@ -305,7 +306,7 @@ export default function TutorsPage({ tutors, brandName = 'Mentorio Pirojpur', se
       {/* Footer */}
       <footer className="bg-slate-900 text-slate-400 py-6 border-t border-slate-800 text-center text-xs font-medium">
         <div className="container-max">
-          <p>© 2026 {brandName}. সর্বস্বত্ব সংরক্ষিত।</p>
+          <p>{settings?.custom_texts?.footer_copyright || ''}</p>
         </div>
       </footer>
     </div>

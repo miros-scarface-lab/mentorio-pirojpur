@@ -8,13 +8,6 @@ import {
   CheckCircle2,
   RotateCcw,
   Sparkles,
-  Building2,
-  MapPin,
-  PhoneCall,
-  Clock,
-  Banknote,
-  GraduationCap,
-  BookOpen,
   Lock,
   HelpCircle
 } from 'lucide-react';
@@ -23,68 +16,12 @@ import type { SiteSettings, QuickQuestionRecord } from '@/types/cms';
 
 interface QuickQuestion {
   id: string;
-  icon: typeof Building2;
+  icon: typeof HelpCircle;
   question: string;
   answer: string;
   actionUrl?: string;
   actionText?: string;
 }
-
-const defaultQuestions: QuickQuestion[] = [
-  {
-    id: '1',
-    icon: Building2,
-    question: 'আপনারদের প্রতিষ্ঠানের নাম কী?',
-    answer: 'Mentorio Pirojpur',
-  },
-  {
-    id: '2',
-    icon: MapPin,
-    question: 'আপনারদের ঠিকানা কোথায়?',
-    answer: 'Pirojpur, Chittagong, Bangladesh',
-  },
-  {
-    id: '3',
-    icon: PhoneCall,
-    question: 'আপনারদের সাথে যোগাযোগের মাধ্যমগুলো কী কী?',
-    answer: `আমাদের সাথে যোগাযোগের মাধ্যমসমূহ:
-• WhatsApp: 01318126412
-• Call: 01626881259, 01744854853
-• Email: nextgentutors247@gmail.com`,
-    actionUrl: 'https://wa.me/8801318126412',
-    actionText: 'WhatsApp-এ যোগাযোগ করুন'
-  },
-  {
-    id: '4',
-    icon: Clock,
-    question: 'টিউটর পেতে কেমন সময় লাগতে পারে?',
-    answer: 'আপনার চাহিদা অনুযায়ী উপযুক্ত টিউটর খুঁজে পাওয়ার পর দ্রুত যোগাযোগ করা হবে।',
-  },
-  {
-    id: '5',
-    icon: Banknote,
-    question: 'আপনারদের টিউশন ফি কত?',
-    answer: 'টিউশন ফি শ্রেণি, বিষয়, পড়ানোর স্থান ও সময়ের ওপর নির্ভর করে। বিস্তারিত জানতে যোগাযোগ করুন।',
-    actionUrl: 'https://wa.me/8801318126412?text=হ্যালো!%20টিউশন%20ফি%20সম্পর্কে%20জানতে%20চাই।',
-    actionText: 'WhatsApp-এ ফি জানুন'
-  },
-  {
-    id: '6',
-    icon: GraduationCap,
-    question: 'টিউশন করাতে চাইলে কী করতে হবে?',
-    answer: 'আপনার নাম, শিক্ষাগত যোগ্যতা, অভিজ্ঞতা, বিষয় ও অবস্থান জানিয়ে CV/বিস্তারিত তথ্য পাঠান।',
-    actionUrl: 'https://wa.me/8801318126412?text=হ্যালো!%20আমি%20টিউশন%20করাতে%20চাই।',
-    actionText: 'CV পাঠান WhatsApp-এ'
-  },
-  {
-    id: '7',
-    icon: BookOpen,
-    question: 'টিউটর খুঁজলে কী কী তথ্য দিতে হবে?',
-    answer: 'আপনার শ্রেণি, বিষয়, এলাকা ও পছন্দের সময় জানাবেন।',
-    actionUrl: 'https://wa.me/8801318126412?text=হ্যালো!%20আমার%20একজন%20টিউটর%20প্রয়োজন।',
-    actionText: 'টিউটর রিকোয়েস্ট পাঠান'
-  }
-];
 
 interface ChatMessage {
   id: string;
@@ -97,26 +34,36 @@ interface ChatMessage {
 
 export default function QuickInfoWidget({ settings, questions }: { settings?: SiteSettings | null; questions?: QuickQuestionRecord[] }) {
   const [isOpen, setIsOpen] = useState(false);
+  const welcomeText = settings?.custom_texts?.qi_welcome || '';
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       sender: 'bot',
-      text: settings?.custom_texts?.qi_welcome || 'আসসালামু আলাইকুম! Mentorio Pirojpur-এর কুইক ইনফরমেশন অ্যাসিস্ট্যান্টে আপনাকে স্বাগতম। নিচে প্রদত্ত যেকোনো প্রশ্ন নির্বাচন করে তাৎক্ষণিক উত্তর জেনে নিন:',
+      text: welcomeText,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  const activeQuestions: QuickQuestion[] = questions && questions.length > 0
-    ? questions.map((q) => ({
+  const activeQuestions: QuickQuestion[] = (questions || []).map((q) => ({
         id: q.id,
         icon: ((Icons as Record<string, unknown>)[q.icon_name] as typeof HelpCircle) || HelpCircle,
         question: q.question,
         answer: q.answer,
         actionUrl: q.action_url,
         actionText: q.action_text,
-      }))
-    : defaultQuestions;
+      }));
+
+  useEffect(() => {
+    setMessages((current) => current.length === 1 && current[0].id === 'welcome'
+      ? [{
+          id: 'welcome',
+          sender: 'bot',
+          text: welcomeText,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }]
+      : current);
+  }, [welcomeText]);
 
   useEffect(() => {
     if (isOpen) {
@@ -151,7 +98,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
       {
         id: 'welcome',
         sender: 'bot',
-        text: settings?.custom_texts?.qi_welcome || 'আসসালামু আলাইকুম! Mentorio Pirojpur-এর কুইক ইনফরমেশন অ্যাসিস্ট্যান্টে আপনাকে স্বাগতম। নিচে প্রদত্ত যেকোনো প্রশ্ন নির্বাচন করে তাৎক্ষণিক উত্তর জেনে নিন:',
+        text: welcomeText,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }
     ]);
@@ -164,7 +111,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-xl shadow-indigo-600/30 ring-4 ring-white hover:scale-105 active:scale-95 transition-all duration-300 relative group cursor-pointer"
-          aria-label="Toggle Quick Information Popup"
+          aria-label={settings?.custom_texts?.qi_toggle_label || ''}
         >
           {isOpen ? (
             <X className="w-5 h-5 text-white" />
@@ -178,7 +125,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
         {!isOpen && (
           <div className="hidden sm:flex bg-slate-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-md border border-slate-700/80 items-center gap-1.5 animate-bounce">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>{settings?.custom_texts?.qi_trigger || 'জরুরি তথ্য বা প্রশ্ন'}</span>
+            <span>{settings?.custom_texts?.qi_trigger || ''}</span>
           </div>
         )}
       </div>
@@ -193,10 +140,10 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
                 <Bot className="w-5 h-5 text-indigo-200" />
               </div>
               <div>
-                <h3 className="font-bold text-sm sm:text-base leading-tight">Mentorio Pirojpur কুইক ইনফো</h3>
+                <h3 className="font-bold text-sm sm:text-base leading-tight">{settings?.custom_texts?.qi_title || ''}</h3>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-xs text-slate-300 font-medium">অটো রিপ্লাই অ্যাসিস্ট্যান্ট</span>
+                  <span className="text-xs text-slate-300 font-medium">{settings?.custom_texts?.qi_status || ''}</span>
                 </div>
               </div>
             </div>
@@ -204,7 +151,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
             <div className="flex items-center gap-1">
               <button
                 onClick={handleResetChat}
-                title="চ্যাট ক্লিয়ার করুন"
+                title={settings?.custom_texts?.qi_clear || ''}
                 className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-slate-300 hover:text-white"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -248,7 +195,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
                         className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition-all"
                       >
                         <Phone className="w-3.5 h-3.5" />
-                        <span>{msg.actionText || 'WhatsApp-এ মেসেজ দিন'}</span>
+                        <span>{msg.actionText || settings?.custom_texts?.qi_action_label || ''}</span>
                       </a>
                     </div>
                   )}
@@ -272,7 +219,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
           <div className="p-3 bg-white border-t border-slate-200 max-h-[200px] overflow-y-auto">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                প্রশ্ন নির্বাচন করুন:
+                {settings?.custom_texts?.qi_question_prompt || ''}
               </span>
               {messages.length > 1 && (
                 <button
@@ -280,7 +227,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
                   className="text-xs text-indigo-600 hover:text-indigo-700 font-bold flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  ক্লিয়ার করুন
+                  {settings?.custom_texts?.qi_clear || ''}
                 </button>
               )}
             </div>
@@ -298,6 +245,11 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
                       <IconComponent className="w-4 h-4 text-indigo-600 shrink-0" />
                       <span>{q.question}</span>
                     </div>
+                    {activeQuestions.length === 0 && (
+                      <p className="text-xs text-slate-500 text-center py-3">
+                        {settings?.custom_texts?.qi_empty || ''}
+                      </p>
+                    )}
                     <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2" />
                   </button>
                 );
@@ -309,7 +261,7 @@ export default function QuickInfoWidget({ settings, questions }: { settings?: Si
           <div className="bg-slate-100 p-2.5 text-center border-t border-slate-200 flex items-center justify-center gap-2">
             <Lock className="w-3.5 h-3.5 text-amber-600" />
             <span className="text-[11px] font-semibold text-slate-600">
-              {settings?.custom_texts?.qi_disabled || 'কাস্টম টাইপিং নিষ্ক্রিয় করা আছে। উত্তর পেতে উপরের যেকোনো প্রশ্নে ট্যাপ করুন।'}
+              {settings?.custom_texts?.qi_disabled || ''}
             </span>
           </div>
         </div>

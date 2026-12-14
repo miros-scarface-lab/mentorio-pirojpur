@@ -16,7 +16,7 @@ import { useCmsData } from '@/hooks/useCmsData';
 export { navigate } from '@/lib/navigation';
 
 function App() {
-  const { data, loading } = useCmsData();
+  const { data, loading, error } = useCmsData();
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
 
   useEffect(() => {
@@ -28,18 +28,31 @@ function App() {
     return () => window.removeEventListener('popstate', handleLocationChange);
   }, []);
 
-  // Dynamic SEO page title update for Google Search
   useEffect(() => {
-    if (currentPath === '/tutors') {
-      document.title = 'Mentorio Pirojpur | আমাদের সকল অভিজ্ঞ ও যাচাইকৃত টিউটরবৃন্দ';
-    } else if (currentPath === '/request-tuition') {
-      document.title = 'Mentorio Pirojpur | অভিভাবক টিউটর রিকোয়েস্ট ও টিউশন চাহিদা ফরম';
-    } else if (currentPath === '/admin') {
-      document.title = 'Mentorio Pirojpur | Admin Panel';
-    } else {
-      document.title = 'Mentorio Pirojpur | পিরোজপুর ও সারা দেশের সেরা টিউটর প্ল্যাটফর্ম | ১০০% কমিশন-মুক্ত';
+    const settings = data.settings;
+    const pageTitle = currentPath === '/tutors'
+      ? settings?.custom_texts?.seo_tutors_title || settings?.custom_texts?.tutors_page_title
+      : currentPath === '/request-tuition'
+        ? settings?.custom_texts?.seo_request_title || settings?.custom_texts?.request_title
+        : currentPath === '/admin'
+          ? settings?.custom_texts?.seo_admin_title
+          : settings?.custom_texts?.seo_home_title || settings?.hero_title;
+    const fullTitle = pageTitle && settings?.brand_name
+      ? `${settings.brand_name} | ${pageTitle}`
+      : pageTitle || settings?.brand_name || '';
+    document.title = fullTitle;
+    const description = settings?.custom_texts?.seo_description;
+    if (description) {
+      document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+      document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
+      document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description);
     }
-  }, [currentPath]);
+    if (fullTitle) {
+      document.querySelector('meta[name="title"]')?.setAttribute('content', fullTitle);
+      document.querySelector('meta[property="og:title"]')?.setAttribute('content', fullTitle);
+      document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', fullTitle);
+    }
+  }, [currentPath, data.settings]);
 
   // Admin Dashboard has NO chat widget
   if (currentPath === '/admin') {
@@ -47,6 +60,32 @@ function App() {
   }
 
   const settings = data.settings;
+
+  if (loading && !settings) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6 sm:p-10" aria-busy="true">
+        <div className="container-max space-y-8 animate-pulse">
+          <div className="h-14 max-w-7xl rounded-2xl bg-white border border-slate-200" />
+          <div className="h-72 rounded-3xl bg-indigo-100/70" />
+          <div className="grid md:grid-cols-3 gap-5">
+            {[0, 1, 2].map((item) => <div key={item} className="h-40 rounded-2xl bg-white border border-slate-200" />)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
+        <div role="alert" className="max-w-lg rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-lg">
+          <h1 className="text-xl font-bold text-slate-900">ওয়েবসাইটের তথ্য পাওয়া যাচ্ছে না</h1>
+          <p className="mt-2 text-sm text-slate-600">Supabase-এর site_settings টেবিল ও কনটেন্ট লোডিং যাচাই করুন।</p>
+          {error && <p className="mt-3 break-words text-xs text-rose-700">{error}</p>}
+        </div>
+      </main>
+    );
+  }
 
   const renderContent = () => {
     if (currentPath === '/tutors') {

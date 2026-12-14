@@ -6,7 +6,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'Noto Sans Bengali', 'system-ui', 'sans-serif'],
+        sans: ['Noto Sans Bengali', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
         brand: {

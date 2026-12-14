@@ -65,7 +65,7 @@ const defaultSettings: SiteSettings = {
   cta_badge_text: 'ওয়েব ও মোবাইলে সহজলভ্য',
   contact_email: 'nextgentutors247@gmail.com',
   contact_phone: '01318126412',
-  location: 'Pirojpur, Chittagong, Bangladesh',
+  location: 'পিরোজপুর, বরিশাল, বাংলাদেশ',
   footer_description: 'অভিজ্ঞ ও দক্ষ টিউটরদের সাথে সরাসরি যোগাযোগ করে পড়াশোনায় সেরা সাফল্য অর্জন করুন। কোনো মিডিয়া ফি ছাড়াই শতভাগ বিশ্বস্ত সেবা।',
   updated_at: '',
   custom_texts: {},
@@ -182,22 +182,7 @@ export default function AdminPanel() {
     if (testimonialsResult.data) setTestimonials(testimonialsResult.data as TestimonialRecord[]);
     if (questionsResult.data) setQuickQuestions(questionsResult.data as QuickQuestionRecord[]);
 
-    let requestsList: TuitionRequest[] = (requestsResult.data ?? []) as TuitionRequest[];
-    try {
-      const localStr = localStorage.getItem('ngt_all_tuition_requests');
-      if (localStr) {
-        const localRequests: TuitionRequest[] = JSON.parse(localStr);
-        const map = new Map<string, TuitionRequest>();
-        requestsList.forEach((r) => map.set(r.id, r));
-        localRequests.forEach((r) => {
-          if (!map.has(r.id)) map.set(r.id, r);
-        });
-        requestsList = Array.from(map.values());
-      }
-    } catch {
-      // Ignore parse errors
-    }
-    setTuitionRequests(requestsList);
+    setTuitionRequests((requestsResult.data ?? []) as TuitionRequest[]);
   }, []);
 
   const checkSession = useCallback(async () => {
@@ -1331,8 +1316,8 @@ export default function AdminPanel() {
                     <h4 className="text-md font-bold text-ink-900 mb-4">{8 + idx}. {section.category}</h4>
                     <div className="grid md:grid-cols-2 gap-5">
                       {section.fields.map(f => (
-                        <Field key={f.key} label={f.label} className={f.key.includes('desc') || f.key.includes('msg') ? "md:col-span-2" : ""}>
-                          {f.key.includes('desc') || f.key.includes('msg') ? (
+                        <Field key={f.key} label={f.label} className={f.key.includes('desc') || f.key.includes('msg') || f.key.includes('options') || f.key.includes('support_links') ? "md:col-span-2" : ""}>
+                          {f.key.includes('desc') || f.key.includes('msg') || f.key.includes('options') || f.key.includes('support_links') ? (
                             <textarea
                               className="admin-input min-h-20"
                               value={settings.custom_texts?.[f.key] || ''}

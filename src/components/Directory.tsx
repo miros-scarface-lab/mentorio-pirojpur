@@ -25,13 +25,13 @@ export default function Directory({ settings, tutors = [], loading = false, titl
         {/* Section Heading */}
         <div ref={ref} className={`max-w-3xl mx-auto text-center mb-10 reveal ${visible ? 'visible' : ''}`}>
           <span className="inline-block text-xs sm:text-sm font-bold text-indigo-700 uppercase tracking-wider bg-indigo-50 border border-indigo-200/80 px-3.5 py-1 rounded-full mb-3">
-            {settings?.custom_texts?.dir_badge || 'যাচাইকৃত টিউটর প্যানেল'}
+            {settings?.custom_texts?.dir_badge || ''}
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight text-balance">
-            {title || 'আমাদের সেরা ও অভিজ্ঞ টিউটরবৃন্দ'}
+            {title || ''}
           </h2>
           <p className="mt-3 text-base text-slate-600 leading-relaxed font-medium">
-            {subtitle || 'আপনার এলাকার সেরা বিশ্ববিদ্যালয় থেকে আসা শিক্ষক বেছে নিন কোনো মাধ্যম ছাড়াই।'}
+            {subtitle || ''}
           </p>
         </div>
 
@@ -71,8 +71,8 @@ export default function Directory({ settings, tutors = [], loading = false, titl
         {!loading && displayTutors.length === 0 && (
           <div className="py-14 text-center bg-slate-50 border border-dashed border-slate-200 rounded-3xl max-w-xl mx-auto">
             <GraduationCap className="w-12 h-12 mx-auto text-slate-300 mb-3" />
-            <p className="text-base font-bold text-slate-700">{settings?.custom_texts?.dir_empty_title || 'বর্তমানে কোনো টিউটর তালিকাভুক্ত নেই'}</p>
-            <p className="text-xs text-slate-400 mt-1">{settings?.custom_texts?.dir_empty_subtitle || 'শীঘ্রই নতুন টিউটরদের প্রোফাইল ও প্রজেক্ট প্রদর্শিত হবে।'}</p>
+            <p className="text-base font-bold text-slate-700">{settings?.custom_texts?.dir_empty_title || ''}</p>
+            <p className="text-xs text-slate-400 mt-1">{settings?.custom_texts?.dir_empty_subtitle || ''}</p>
           </div>
         )}
 
@@ -81,10 +81,10 @@ export default function Directory({ settings, tutors = [], loading = false, titl
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {displayTutors.map((tutor) => {
               const projectCount = tutor.projects?.length || 0;
-              const waNumber = (tutor as any).contact_whatsapp || tutor.whatsapp_number || '01318126412';
+              const waNumber = tutor.whatsapp_number || settings?.contact_phone || '';
               const cleanPhone = waNumber.replace(/\D/g, '').replace(/^0/, '880');
               const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                `হ্যালো! আমি Mentorio Pirojpur ওয়েবসাইটে ${tutor.name}-এর প্রোফাইল দেখে যোগাযোগ করছি।`
+                (settings?.custom_texts?.tutor_modal_contact_msg || '').replace('{tutor_name}', tutor.name)
               )}`;
 
               return (
@@ -100,18 +100,21 @@ export default function Directory({ settings, tutors = [], loading = false, titl
                         className="relative cursor-pointer shrink-0"
                         title="প্রোফাইল দেখতে ক্লিক করুন"
                       >
-                        <img
-                          src={
-                            tutor.avatar_url ||
-                            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'
-                          }
-                          alt={tutor.name}
-                          className="w-16 h-16 rounded-2xl object-cover border-2 border-slate-100 group-hover:scale-105 transition-transform"
-                        />
+                        {tutor.avatar_url ? (
+                          <img
+                            src={tutor.avatar_url}
+                            alt={tutor.name}
+                            className="w-16 h-16 rounded-2xl object-cover border-2 border-slate-100 group-hover:scale-105 transition-transform"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl font-bold">
+                            {tutor.name.charAt(0)}
+                          </div>
+                        )}
                         {tutor.is_verified && (
                           <div
                             className="absolute -bottom-1 -right-1 bg-emerald-500 text-white p-1 rounded-full shadow"
-                            title="Verified Tutor"
+                            title={settings?.custom_texts?.hero_stat_verified || ''}
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                           </div>
@@ -137,7 +140,7 @@ export default function Directory({ settings, tutors = [], loading = false, titl
                         <div className="flex items-center gap-1.5 text-slate-600 text-xs mt-1 font-semibold truncate">
                           <GraduationCap className="w-4 h-4 text-indigo-600 flex-shrink-0" />
                           <span className="truncate">
-                            {tutor.department || (tutor as any).university || tutor.headline || 'সম্মানিত ইনস্ট্রাক্টর'}
+                            {tutor.department || tutor.headline || ''}
                           </span>
                         </div>
 
@@ -145,7 +148,7 @@ export default function Directory({ settings, tutors = [], loading = false, titl
                           <div className="mt-1.5">
                             <span className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-bold px-2 py-0.5 rounded-md">
                               <Briefcase className="w-3 h-3 text-indigo-600" />
-                              <span>{projectCount}টি প্রজেক্ট</span>
+                              <span>{projectCount} {settings?.custom_texts?.tutor_project_count || ''}</span>
                             </span>
                           </div>
                         )}
@@ -155,7 +158,7 @@ export default function Directory({ settings, tutors = [], loading = false, titl
                     {/* Location Badge */}
                     <div className="flex items-center gap-1.5 text-slate-600 text-xs font-medium bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl mb-4">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span className="truncate">{tutor.location || 'পিরোজপুর'}</span>
+                      <span className="truncate">{tutor.location || settings?.custom_texts?.tutor_location_fallback || ''}</span>
                     </div>
 
                     {/* Subjects Tags */}
@@ -184,7 +187,7 @@ export default function Directory({ settings, tutors = [], loading = false, titl
                       className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-slate-700 hover:text-indigo-600 bg-slate-100 hover:bg-slate-200/80 px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer"
                     >
                       <Briefcase className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>{settings?.custom_texts?.dir_btn_view_profile || 'প্রোফাইল ও প্রজেক্ট'}</span>
+                      <span>{settings?.custom_texts?.dir_btn_view_profile || ''}</span>
                     </button>
 
                     <a
@@ -194,7 +197,7 @@ export default function Directory({ settings, tutors = [], loading = false, titl
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2.5 rounded-xl transition-colors shadow-sm"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
-                      <span>মেসেজ</span>
+                      <span>{settings?.custom_texts?.tutor_modal_contact || ''}</span>
                     </a>
                   </div>
                 </div>
@@ -214,7 +217,7 @@ export default function Directory({ settings, tutors = [], loading = false, titl
               }}
               className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-3.5 rounded-xl transition-all shadow-md hover:-translate-y-0.5 cursor-pointer"
             >
-              <span>{settings?.custom_texts?.dir_btn_view_all || 'সকল টিউটর তালিকা দেখুন'}</span>
+              <span>{settings?.custom_texts?.dir_btn_view_all || ''}</span>
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>

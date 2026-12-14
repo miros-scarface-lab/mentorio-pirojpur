@@ -24,32 +24,6 @@ export type SiteSettings = {
   custom_texts: Record<string, any>;
 };
 
-export const defaultSiteSettings: SiteSettings = {
-  singleton: true,
-  brand_name: 'Mentorio Pirojpur',
-  hero_title: 'দেশসেরা টিউটর প্যানেলের সাথে আপনার পড়াশোনা এগিয়ে নিন',
-  hero_description: 'অভিজ্ঞ ও বিশ্বস্ত টিউটরদের কাছ থেকে আপনার প্রয়োজন অনুযায়ী অনলাইন ও অফলাইন সাপোর্ট নিন। কোনো মাধ্যম বা লুকানো ফি ছাড়াই সরাসরি যোগাযোগ।',
-  hero_badge_text: 'শিক্ষা ও টিউশন সেবা',
-  hero_image_url: '/hero-image.png',
-  features_title: 'আমাদের প্ল্যাটফর্মের বিশেষ সুবিধাসমূহ',
-  features_subtitle: 'অভিভাবক ও শিক্ষকদের মধ্যে সরাসরি যোগাযোগের সুবিধাজনক সিস্টেম।',
-  how_it_works_title: 'কীভাবে আপনার টিউটর খুঁজে পাবেন',
-  how_it_works_subtitle: 'মাত্র ৪টি সহজ ধাপ অনুসরণ করে যুক্ত হন আপনার পছন্দের টিউটরের সাথে।',
-  directory_title: 'আমাদের যাচাইকৃত সেরা টিউটরবৃন্দ',
-  directory_subtitle: 'Mentorio Pirojpur-এর সেরা ও অভিজ্ঞ টিউটরদের সাথে সরাসরি যোগাযোগ করুন।',
-  testimonials_title: 'অভিভাবক ও শিক্ষকদের অনুভূতি',
-  testimonials_subtitle: 'আমাদের ব্যবহারকারী সম্মানিত অভিভাবক ও টিউটরদের বাস্তব অভিজ্ঞতা।',
-  cta_title: 'কয়েক মিনিটেই আপনার পছন্দের টিউটর খুঁজে নিন',
-  cta_description: 'সরাসরি টিউটরের সাথে কথা বলুন — দ্রুত, সহজ এবং ১০০% কমিশন মুক্ত। Mentorio Pirojpur-এর সাথেই যুক্ত থাকুন।',
-  cta_badge_text: 'ওয়েব ও মোবাইলে সহজলভ্য',
-  contact_email: 'nextgentutors247@gmail.com',
-  contact_phone: '01318126412',
-  location: 'Pirojpur, Barishal, Bangladesh',
-  footer_description: 'অভিজ্ঞ ও দক্ষ টিউটরদের সাথে সরাসরি যোগাযোগ করে পড়াশোনায় সেরা সাফল্য অর্জন করুন। কোনো মিডিয়া ফি ছাড়াই শতভাগ বিশ্বস্ত সেবা।',
-  updated_at: '',
-  custom_texts: {},
-};
-
 export type TutorProject = {
   id?: string;
   title: string;

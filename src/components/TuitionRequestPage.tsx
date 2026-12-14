@@ -1,22 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   ArrowLeft,
   GraduationCap,
   MapPin,
   MessageCircle,
-  Phone,
   Send,
   CheckCircle2,
-  ShieldCheck,
   Sparkles,
   BookOpen,
   DollarSign,
-  Clock,
   User,
   ListOrdered,
-  Search,
   Filter,
-  Briefcase
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { navigate } from '@/lib/navigation';
@@ -27,56 +22,25 @@ type TuitionRequestPageProps = {
   brandName?: string;
 };
 
-// Seed/Fallback requests so live requests feed is never empty even before database seed
-const initialDemoRequests: TuitionRequest[] = [
-  {
-    id: 'seed-req-1',
-    guardian_name: 'আহমেদ রফিক',
-    guardian_phone: '01712345678',
-    student_class: 'HSC (১ম / ২য় বর্ষ)',
-    subjects: 'উচ্চতর গণিত, পদার্থবিজ্ঞান ও রসায়ন',
-    location: 'পিরোজপুর সদর, হাসপাতাল রোড',
-    salary_budget: '৮,০০০ - ১০,০০০ টাকা / মাস',
-    days_per_week: 'সপ্তাহে ৩ দিন',
-    preferred_gender: 'Any',
-    preferred_university: 'PrSTU / বুয়েট / ঢাবি',
-    notes: 'সন্ধ্যায় পড়াতে হবে, নিয়মিত মক টেস্ট নেওয়া প্রয়োজন।',
-    status: 'pending',
-    created_at: new Date(Date.now() - 3600000 * 5).toISOString()
-  },
-  {
-    id: 'seed-req-2',
-    guardian_name: 'ফারহানা ইসলাম',
-    guardian_phone: '01898765432',
-    student_class: 'SSC (৯ম / ১০ম শ্রেণি)',
-    subjects: 'সাধারণ গণিত, ইংরেজি ও আইসিটি',
-    location: 'পিরোজপুর কলেজ রোড',
-    salary_budget: '৬,০০০ - ৮,০০০ টাকা / মাস',
-    days_per_week: 'সপ্তাহে ৪ দিন',
-    preferred_gender: 'Female',
-    preferred_university: 'PrSTU শিক্ষার্থী',
-    notes: 'ছাত্রীর জন্য নারী শিক্ষিকা প্রয়োজন।',
-    status: 'pending',
-    created_at: new Date(Date.now() - 3600000 * 24).toISOString()
-  },
-  {
-    id: 'seed-req-3',
-    guardian_name: 'মোহাম্মদ সেলিম',
-    guardian_phone: '01911223344',
-    student_class: 'Class 6 - 8 (জেএসসি)',
-    subjects: 'সকল বিষয় (All Subjects)',
-    location: 'পিরোজপুর বিশ্ববিদ্যালয় ক্যাম্পাস সংলগ্ন',
-    salary_budget: '৫,০০০ - ৭,০০০ টাকা / মাস',
-    days_per_week: 'সপ্তাহে ৫ দিন',
-    preferred_gender: 'Any',
-    preferred_university: 'PrSTU',
-    notes: 'বেসিক মজবুত করতে হবে।',
-    status: 'pending',
-    created_at: new Date(Date.now() - 3600000 * 48).toISOString()
-  }
-];
-
-export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pirojpur' }: TuitionRequestPageProps) {
+export default function TuitionRequestPage({ settings, brandName = '' }: TuitionRequestPageProps) {
+  const text = (key: string) => settings?.custom_texts?.[key] || '';
+  const parseOptions = (value: string) => value.split('\n').map((line: string) => {
+    const [value, ...labelParts] = line.split('|');
+    return { value: value?.trim() || '', label: labelParts.join('|').trim() || value?.trim() || '' };
+  }).filter((option: { value: string; label: string }) => option.value && option.label);
+  const whatsappLink = (message: string) => {
+    const base = settings?.custom_texts?.footer_wa_link || '';
+    return base ? `${base}${base.includes('?') ? '&' : '?'}text=${encodeURIComponent(message)}` : '';
+  };
+  const classOptionsText = text('request_class_options');
+  const daysOptionsText = text('request_days_options');
+  const genderOptionsText = text('request_gender_options');
+  const classOptions = parseOptions(classOptionsText);
+  const daysOptions = parseOptions(daysOptionsText);
+  const genderOptions = parseOptions(genderOptionsText);
+  const defaultClass = classOptions[0]?.value || '';
+  const defaultDays = daysOptions[0]?.value || '';
+  const defaultGender = genderOptions[0]?.value || '';
   // Active Tab: 'form' (নতুন রিকোয়েস্ট) or 'live' (চলমান টিউশন রিকোয়েস্টসমূহ)
   const [activeTab, setActiveTab] = useState<'form' | 'live'>('form');
 
@@ -92,13 +56,13 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
   });
 
   // Tuition Details input state
-  const [studentClass, setStudentClass] = useState('HSC (১ম / ২য় বর্ষ)');
+  const [studentClass, setStudentClass] = useState('');
   const [subjects, setSubjects] = useState('');
   const [location, setLocation] = useState('');
-  const [salaryBudget, setSalaryBudget] = useState('৮,০০০ - ১০,০০০ টাকা / মাস');
-  const [daysPerWeek, setDaysPerWeek] = useState('সপ্তাহে ৩ দিন');
-  const [preferredGender, setPreferredGender] = useState('Any');
-  const [preferredUniversity, setPreferredUniversity] = useState('PrSTU / বুয়েট / ঢাবি');
+  const [salaryBudget, setSalaryBudget] = useState('');
+  const [daysPerWeek, setDaysPerWeek] = useState('');
+  const [preferredGender, setPreferredGender] = useState('');
+  const [preferredUniversity, setPreferredUniversity] = useState('');
   const [notes, setNotes] = useState('');
 
   // Form submission state
@@ -106,50 +70,45 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
   const [submittedSuccess, setSubmittedSuccess] = useState<TuitionRequest | null>(null);
 
   // Live and My Requests state
-  const [allRequests, setAllRequests] = useState<TuitionRequest[]>(initialDemoRequests);
+  const [allRequests, setAllRequests] = useState<TuitionRequest[]>([]);
   const [myRequests, setMyRequests] = useState<TuitionRequest[]>([]);
   const [filterClass, setFilterClass] = useState('all');
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestsError, setRequestsError] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
-  // Load requests on mount
   useEffect(() => {
-    loadPublicRequests();
-    if (guardianPhone) {
-      loadMyRequests(guardianPhone);
-    }
-  }, [guardianPhone]);
+    if (!studentClass && defaultClass) setStudentClass(defaultClass);
+    if (!daysPerWeek && defaultDays) setDaysPerWeek(defaultDays);
+    if (!preferredGender && defaultGender) setPreferredGender(defaultGender);
+  }, [defaultClass, defaultDays, defaultGender, studentClass, daysPerWeek, preferredGender]);
 
-  const loadPublicRequests = async () => {
+  const loadPublicRequests = useCallback(async () => {
+    setRequestsLoading(true);
+    setRequestsError('');
     try {
       const { data, error } = await supabase
         .from('tuition_requests')
-        .select('*')
+        .select('id,student_class,subjects,preferred_gender,preferred_university,salary_budget,days_per_week,location,notes,status,created_at')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
-        setAllRequests(data as TuitionRequest[]);
-      } else {
-        // Fallback: merge seed with master localStorage list
-        const localMaster = localStorage.getItem('ngt_all_tuition_requests');
-        if (localMaster) {
-          const parsed: TuitionRequest[] = JSON.parse(localMaster);
-          const ids = new Set(parsed.map(r => r.id));
-          const merged = [...parsed, ...initialDemoRequests.filter(r => !ids.has(r.id))];
-          setAllRequests(merged);
-        } else {
-          setAllRequests(initialDemoRequests);
-        }
+      if (error) {
+        console.error('Could not load public tuition requests:', error);
+        setRequestsError(settings?.custom_texts?.request_load_error || '');
+        setAllRequests([]);
+        return;
       }
-    } catch {
-      const localMaster = localStorage.getItem('ngt_all_tuition_requests');
-      if (localMaster) {
-        setAllRequests(JSON.parse(localMaster));
-      } else {
-        setAllRequests(initialDemoRequests);
-      }
+      setAllRequests((data || []) as TuitionRequest[]);
+    } catch (error) {
+      console.error('Could not load public tuition requests:', error);
+      setRequestsError(settings?.custom_texts?.request_load_error || '');
+      setAllRequests([]);
+    } finally {
+      setRequestsLoading(false);
     }
-  };
+  }, [settings?.custom_texts?.request_load_error]);
 
-  const loadMyRequests = (phone: string) => {
+  const loadMyRequests = useCallback((phone: string) => {
     const local = localStorage.getItem(`ngt_requests_${phone}`);
     if (local) {
       try {
@@ -158,27 +117,38 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
         console.warn(e);
       }
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void loadPublicRequests();
+    if (guardianPhone) {
+      loadMyRequests(guardianPhone);
+    }
+  }, [guardianPhone, loadMyRequests, loadPublicRequests]);
 
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!guardianName.trim() || !guardianPhone.trim()) {
-      alert('অনুগ্রহ করে আপনার নাম এবং মোবাইল নম্বর প্রদান করুন');
+      setSubmitError(text('request_validation_contact'));
       return;
     }
 
     if (!subjects.trim() || !location.trim() || !salaryBudget.trim()) {
-      alert('অনুগ্রহ করে বিষয়, এলাকা এবং বাজেট পূরণ করুন');
+      setSubmitError(text('request_validation_details'));
       return;
     }
 
     setSubmitting(true);
+    setSubmitError('');
 
-    // Save guardian info to local cache for next time
-    localStorage.setItem('ngt_cached_guardian_name', guardianName.trim());
-    localStorage.setItem('ngt_cached_guardian_phone', guardianPhone.trim());
-    localStorage.setItem('ngt_cached_guardian_email', guardianEmail.trim());
+    try {
+      localStorage.setItem('ngt_cached_guardian_name', guardianName.trim());
+      localStorage.setItem('ngt_cached_guardian_phone', guardianPhone.trim());
+      localStorage.setItem('ngt_cached_guardian_email', guardianEmail.trim());
+    } catch (error) {
+      console.warn('Could not remember guardian details in local storage:', error);
+    }
 
     const newReq: Omit<TuitionRequest, 'id'> = {
       guardian_name: guardianName.trim(),
@@ -196,66 +166,52 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
     };
 
     try {
-      // 1. Try Supabase Insert
       const { data, error } = await supabase
         .from('tuition_requests')
         .insert([newReq])
         .select('*')
         .single();
 
-      let savedItem: TuitionRequest;
-
-      if (!error && data) {
-        savedItem = data as TuitionRequest;
-      } else {
-        console.warn('Supabase insert note (table or RLS): storing locally & notifying WhatsApp', error);
-        savedItem = {
-          ...newReq,
-          id: `req-${Date.now()}`,
-          created_at: new Date().toISOString()
-        };
+      if (error || !data) {
+        console.error('Could not submit tuition request:', error);
+        setSubmitError(settings?.custom_texts?.request_submit_error || '');
+        return;
       }
+      const savedItem = data as TuitionRequest;
 
-      // 2. Persist locally to personal and global lists
       saveLocalRequest(savedItem);
 
-      // 3. Update in-memory state so it immediately shows on page
-      setAllRequests(prev => [savedItem, ...prev.filter(r => r.id !== savedItem.id)]);
+      const publicItem: TuitionRequest = {
+        ...savedItem,
+        guardian_name: '',
+        guardian_phone: '',
+        guardian_email: '',
+      };
+      setAllRequests(prev => [publicItem, ...prev.filter(r => r.id !== publicItem.id)]);
       setMyRequests(prev => [savedItem, ...prev.filter(r => r.id !== savedItem.id)]);
       setSubmittedSuccess(savedItem);
 
-      // 4. Reset specific inputs
       setSubjects('');
       setNotes('');
     } catch (err) {
-      console.warn('Submission caught error:', err);
-      const fallbackItem: TuitionRequest = {
-        ...newReq,
-        id: `req-${Date.now()}`,
-        created_at: new Date().toISOString()
-      };
-      saveLocalRequest(fallbackItem);
-      setAllRequests(prev => [fallbackItem, ...prev.filter(r => r.id !== fallbackItem.id)]);
-      setMyRequests(prev => [fallbackItem, ...prev.filter(r => r.id !== fallbackItem.id)]);
-      setSubmittedSuccess(fallbackItem);
+      console.error('Could not submit tuition request:', err);
+      setSubmitError(settings?.custom_texts?.request_submit_error || '');
     } finally {
       setSubmitting(false);
     }
   };
 
   const saveLocalRequest = (req: TuitionRequest) => {
-    // 1. Save to phone list
-    const phone = req.guardian_phone;
-    const existing = localStorage.getItem(`ngt_requests_${phone}`);
-    const list: TuitionRequest[] = existing ? JSON.parse(existing) : [];
-    const updated = [req, ...list.filter((r) => r.id !== req.id)];
-    localStorage.setItem(`ngt_requests_${phone}`, JSON.stringify(updated));
+    try {
+      const phone = req.guardian_phone;
+      const existing = localStorage.getItem(`ngt_requests_${phone}`);
+      const list: TuitionRequest[] = existing ? JSON.parse(existing) : [];
+      const updated = [req, ...list.filter((r) => r.id !== req.id)];
+      localStorage.setItem(`ngt_requests_${phone}`, JSON.stringify(updated));
+    } catch (error) {
+      console.warn('Could not store personal request history locally:', error);
+    }
 
-    // 2. Save to global master list for Admin Panel and public view
-    const globalExisting = localStorage.getItem('ngt_all_tuition_requests');
-    const globalList: TuitionRequest[] = globalExisting ? JSON.parse(globalExisting) : [];
-    const globalUpdated = [req, ...globalList.filter((r) => r.id !== req.id)];
-    localStorage.setItem('ngt_all_tuition_requests', JSON.stringify(globalUpdated));
   };
 
   // Filter live requests by class
@@ -271,12 +227,12 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
         <div className="container-max flex items-center justify-between py-4">
           <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} className="flex items-center gap-3 group">
             <img
-              src="/Blue_and_Yellow_Modern_Next_Generation_Academy_Logo.png"
+              src={settings?.custom_texts?.nav_logo_url || ''}
               alt={brandName}
               className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
             />
             <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-              {brandName.split(' ')[0]} <span className="text-indigo-600">{brandName.split(' ').slice(1).join(' ')}</span>
+              {brandName}
             </span>
           </a>
 
@@ -287,7 +243,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-indigo-600 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl transition-all"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>হোমে ফিরে যান</span>
+              <span>{text('tutors_back_home')}</span>
             </a>
             <a
               href="/tutors"
@@ -295,7 +251,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
               className="hidden sm:inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-700 hover:text-indigo-800 bg-indigo-50 border border-indigo-200/80 px-4 py-2 rounded-xl transition-all"
             >
               <GraduationCap className="w-4 h-4" />
-              <span>টিউটর তালিকা</span>
+              <span>{text('nav_find_tutor')}</span>
             </a>
           </div>
         </div>
@@ -308,13 +264,13 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
           <div className="container-max relative z-10 text-center max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>১০০% কমিশন-মুক্ত অভিভাবক ও টিউটর সার্ভিস</span>
+              <span>{text('request_badge')}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              টিউটর রিকোয়েস্ট ও টিউশন পোস্ট
+              {text('request_title')}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed font-medium">
-              আপনার সন্তানের বিষয় ও বাজেট অনুযায়ী অভিজ্ঞ শিক্ষক খুঁজতে ফর্মটি পূরণ করুন, অথবা নিচে চলমান টিউশন রিকোয়েস্টগুলো দেখুন।
+              {text('request_description')}
             </p>
 
             {/* Navigation Tabs */}
@@ -329,7 +285,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                 }`}
               >
                 <Send className="w-4 h-4" />
-                <span>নতুন টিউটর রিকোয়েস্ট করুন</span>
+                <span>{text('request_submit_tab')}</span>
               </button>
 
               <button
@@ -342,7 +298,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                 }`}
               >
                 <ListOrdered className="w-4 h-4" />
-                <span>চলমান টিউশন রিকোয়েস্ট ({allRequests.length})</span>
+                <span>{text('request_live_tab')} ({allRequests.length})</span>
               </button>
             </div>
           </div>
@@ -356,10 +312,10 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                 <div className="border-b border-slate-100 pb-5 mb-6">
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
                     <BookOpen className="w-6 h-6 text-indigo-600" />
-                    টিউশন চাহিদাপত্র পূরণ করুন
+                    {text('request_form_heading')}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                    নিচের তথ্যগুলো পূরণ করে সরাসরি জমা দিন। কোনো মিডিয়া ফি ছাড়াই আপনার সাথে সরাসরি যোগাযোগ করা হবে।
+                    {text('request_form_description')}
                   </p>
                 </div>
 
@@ -368,18 +324,18 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                   <div className="bg-slate-50/80 p-5 rounded-2xl border border-slate-200/80 space-y-4">
                     <h3 className="text-xs font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
                       <User className="w-4 h-4 text-indigo-600" />
-                      অভিভাবকের যোগাযোগের তথ্য
+                      {text('request_guardian_heading')}
                     </h3>
 
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                          আপনার নাম *
+                          {text('request_name_label')}
                         </label>
                         <input
                           type="text"
                           required
-                          placeholder="যেমন: ইঞ্জি. শফিকুর রহমান"
+                          placeholder={text('request_name_placeholder')}
                           value={guardianName}
                           onChange={(e) => setGuardianName(e.target.value)}
                           className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-xl p-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -388,12 +344,12 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                          মোবাইল নম্বর (WhatsApp) *
+                          {text('request_phone_label')}
                         </label>
                         <input
                           type="tel"
                           required
-                          placeholder="যেমন: 01318126412"
+                          placeholder={text('request_phone_placeholder')}
                           value={guardianPhone}
                           onChange={(e) => setGuardianPhone(e.target.value)}
                           className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-xl p-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -403,11 +359,11 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        ইমেইল (ঐচ্ছিক)
+                        {text('request_email_label')}
                       </label>
                       <input
                         type="email"
-                        placeholder="আপনার ইমেইল অ্যাড্রেস"
+                        placeholder={text('request_email_placeholder')}
                         value={guardianEmail}
                         onChange={(e) => setGuardianEmail(e.target.value)}
                         className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-xl p-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -420,32 +376,28 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                     {/* Class / Grade Level */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        শিক্ষার্থীর শ্রেণি / লেভেল *
+                        {text('request_class_label')}
                       </label>
                       <select
                         value={studentClass}
                         onChange={(e) => setStudentClass(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
                       >
-                        <option value="Class 1 - 5">ক্লাস ১ - ৫</option>
-                        <option value="Class 6 - 8 (জেএসসি)">ক্লাস ৬ - ৮ (জেএসসি)</option>
-                        <option value="SSC (৯ম / ১০ম শ্রেণি)">এসএসসি / ৯ম-১০ম শ্রেণি (বিজ্ঞান/মানবিক/ব্যবসায়)</option>
-                        <option value="HSC (১ম / ২য় বর্ষ)">এইচএসসি / ১ম-২য় বর্ষ (বিজ্ঞান/মানবিক/ব্যবসায়)</option>
-                        <option value="বিশ্ববিদ্যালয় ভর্তি পরীক্ষা">বিশ্ববিদ্যালয় ভর্তি পরীক্ষার্থী</option>
-                        <option value="O-Level / A-Level">O-Level / A-Level (English Medium)</option>
-                        <option value="অন্যান্য">অন্যান্য</option>
+                        {classOptions.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
                       </select>
                     </div>
 
                     {/* Subjects */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        যে বিষয়গুলো পড়াতে হবে *
+                        {text('request_subject_label')}
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="যেমন: পদার্থবিজ্ঞান, উচ্চতর গণিত, রসায়ন"
+                        placeholder={text('request_subject_placeholder')}
                         value={subjects}
                         onChange={(e) => setSubjects(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
@@ -457,14 +409,14 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                     {/* Location */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        পড়ানোর এলাকা / অবস্থান *
+                        {text('request_location_label')}
                       </label>
                       <div className="relative">
                         <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           required
-                          placeholder="যেমন: পিরোজপুর সদর / কলেজ রোড"
+                          placeholder={text('request_location_placeholder')}
                           value={location}
                           onChange={(e) => setLocation(e.target.value)}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
@@ -475,14 +427,14 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                     {/* Monthly Budget */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        সম্মানী / মান্থলি বাজেট *
+                        {text('request_budget_label')}
                       </label>
                       <div className="relative">
                         <DollarSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           required
-                          placeholder="যেমন: ৮,০০০ - ১০,০০০ টাকা / মাস"
+                          placeholder={text('request_budget_placeholder')}
                           value={salaryBudget}
                           onChange={(e) => setSalaryBudget(e.target.value)}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
@@ -495,44 +447,43 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                     {/* Days per week */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        সপ্তাহে কত দিন?
+                        {text('request_days_label')}
                       </label>
                       <select
                         value={daysPerWeek}
                         onChange={(e) => setDaysPerWeek(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
                       >
-                        <option value="সপ্তাহে ৩ দিন">সপ্তাহে ৩ দিন</option>
-                        <option value="সপ্তাহে ৪ দিন">সপ্তাহে ৪ দিন</option>
-                        <option value="সপ্তাহে ৫ দিন">সপ্তাহে ৫ দিন</option>
-                        <option value="সপ্তাহে ৬ দিন">সপ্তাহে ৬ দিন</option>
+                        {daysOptions.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
                       </select>
                     </div>
 
                     {/* Preferred Gender */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        শিক্ষকের জেন্ডার পছন্দ
+                        {text('request_gender_label')}
                       </label>
                       <select
                         value={preferredGender}
                         onChange={(e) => setPreferredGender(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
                       >
-                        <option value="Any">যেকোনো (পুরুষ/নারী)</option>
-                        <option value="Male">ছাত্র/ছাত্রীর জন্য পুরুষ শিক্ষক</option>
-                        <option value="Female">ছাত্রীর জন্য নারী শিক্ষিকা</option>
+                        {genderOptions.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
                       </select>
                     </div>
 
                     {/* Preferred Institution */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        শিক্ষকের প্রতিষ্ঠান পছন্দ
+                        {text('request_institution_label')}
                       </label>
                       <input
                         type="text"
-                        placeholder="যেমন: PrSTU / বুয়েট / ঢাবি"
+                        placeholder={text('request_institution_placeholder')}
                         value={preferredUniversity}
                         onChange={(e) => setPreferredUniversity(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
@@ -543,11 +494,11 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                   {/* Notes */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                      অতিরিক্ত কোনো চাহিদা বা নোট (ঐচ্ছিক)
+                      {text('request_notes_label')}
                     </label>
                     <textarea
                       rows={3}
-                      placeholder="যেমন: সন্ধ্যার পরে পড়ানো ভালো হয়, অথবা অভিজ্ঞতার সনদ দেখতে চাই।"
+                      placeholder={text('request_notes_placeholder')}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
@@ -560,14 +511,19 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg shadow-emerald-600/20 transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2.5 text-base cursor-pointer"
                   >
                     {submitting ? (
-                      <span>জমা দেওয়া হচ্ছে...</span>
+                      <span>{text('request_submitting')}</span>
                     ) : (
                       <>
                         <Send className="w-5 h-5" />
-                        <span>টিউশন রিকোয়েস্ট নিশ্চিত করুন</span>
+                        <span>{text('request_submit_button')}</span>
                       </>
                     )}
                   </button>
+                  {submitError && (
+                    <p role="alert" className="text-sm font-semibold text-rose-700 text-center">
+                      {submitError}
+                    </p>
+                  )}
                 </form>
               </div>
 
@@ -576,7 +532,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
                   <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
                     <ListOrdered className="w-5 h-5 text-indigo-600" />
-                    আপনার সম্প্রতি জমা দেওয়া রিকোয়েস্টসমূহ ({myRequests.length})
+                    {text('request_my_history')} ({myRequests.length})
                   </h3>
 
                   <div className="space-y-4">
@@ -588,7 +544,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                             <span className="text-xs text-indigo-600 font-semibold">• {req.subjects}</span>
                           </div>
                           <p className="text-xs text-slate-500 mt-1 font-medium">
-                            এলাকা: {req.location} | বাজেট: {req.salary_budget} ({req.days_per_week})
+                            {text('request_area_prefix')} {req.location} | {text('request_budget_prefix')} {req.salary_budget} ({req.days_per_week})
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -599,7 +555,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                               ? 'bg-blue-100 text-blue-800 border-blue-300'
                               : 'bg-amber-100 text-amber-800 border-amber-300'
                           }`}>
-                            {req.status === 'assigned' ? 'টিউটর কনফার্মড' : req.status === 'contacted' ? 'যোগাযোগ করা হয়েছে' : 'পেন্ডিং / শিক্ষক খোঁজা হচ্ছে'}
+                            {req.status === 'assigned' ? text('request_status_assigned') : req.status === 'contacted' ? text('request_status_contacted') : text('request_status_pending')}
                           </span>
                         </div>
                       </div>
@@ -615,16 +571,16 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
               <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                 <div className="flex items-center gap-2">
                   <Filter className="w-4 h-4 text-indigo-600" />
-                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">শ্রেণি ফিল্টার:</span>
+                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">{text('request_filter_label')}</span>
                   <select
                     value={filterClass}
                     onChange={(e) => setFilterClass(e.target.value)}
                     className="bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-3 text-xs font-bold text-slate-800 focus:outline-none"
                   >
-                    <option value="all">সকল শ্রেণি ({allRequests.length})</option>
-                    <option value="HSC">এইচএসসি (HSC)</option>
-                    <option value="SSC">এসএসসি (SSC)</option>
-                    <option value="Class">ক্লাস ১ - ৮</option>
+                    <option value="all">{text('dir_results_all')} ({allRequests.length})</option>
+                    {classOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -633,15 +589,28 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-xl transition-all shadow-sm cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>নতুন রিকোয়েস্ট পোস্ট করুন</span>
+                  <span>{text('request_post_button')}</span>
                 </button>
               </div>
 
               {/* Feed Grid */}
               <div className="grid md:grid-cols-2 gap-5">
+                {requestsLoading && (
+                  <p className="md:col-span-2 text-center text-slate-500 py-10">{text('request_loading')}</p>
+                )}
+                {!requestsLoading && requestsError && (
+                  <p role="alert" className="md:col-span-2 text-center text-rose-700 py-10">{requestsError}</p>
+                )}
+                {!requestsLoading && !requestsError && filteredLiveRequests.length === 0 && (
+                  <p className="md:col-span-2 text-center text-slate-500 py-10">{text('request_empty_title')}</p>
+                )}
                 {filteredLiveRequests.map((req) => {
-                  const applyWaMsg = `আসসালামু আলাইকুম! Mentorio Pirojpur ওয়েবসাইটে রিকোয়েস্ট (${req.student_class} - ${req.subjects}, এলাকা: ${req.location}) দেখে আমি এই টিউশনে পড়াতে আগ্রহী।`;
-                  const applyUrl = `https://wa.me/8801318126412?text=${encodeURIComponent(applyWaMsg)}`;
+                  const applyWaMsg = text('request_apply_message')
+                    .replace('{brand_name}', brandName)
+                    .replace('{class}', req.student_class)
+                    .replace('{subjects}', req.subjects)
+                    .replace('{location}', req.location);
+                  const applyUrl = whatsappLink(applyWaMsg);
 
                   return (
                     <div
@@ -659,7 +628,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                               ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                               : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           }`}>
-                            {req.status === 'assigned' ? '✓ টিউটর কনফার্মড' : '● শিক্ষক খোঁজা হচ্ছে'}
+                            {req.status === 'assigned' ? `✓ ${text('request_status_assigned')}` : `● ${text('request_status_pending')}`}
                           </span>
                         </div>
 
@@ -672,18 +641,18 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                         <div className="space-y-1.5 text-xs text-slate-600 mb-4">
                           <div className="flex items-center gap-1.5 font-medium">
                             <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span>এলাকা: <strong className="text-slate-800">{req.location}</strong></span>
+                            <span>{text('request_area_prefix')} <strong className="text-slate-800">{req.location}</strong></span>
                           </div>
 
                           <div className="flex items-center gap-1.5 font-medium">
                             <DollarSign className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span>বাজেট: <strong className="text-emerald-700">{req.salary_budget}</strong> ({req.days_per_week})</span>
+                            <span>{text('request_budget_prefix')} <strong className="text-emerald-700">{req.salary_budget}</strong> ({req.days_per_week})</span>
                           </div>
 
                           {req.preferred_university && (
                             <div className="flex items-center gap-1.5 font-medium text-slate-500">
                               <GraduationCap className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                              <span>পছন্দ: {req.preferred_university}</span>
+                              <span>{text('request_preference_prefix')} {req.preferred_university}</span>
                             </div>
                           )}
 
@@ -698,7 +667,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                       {/* Card Action for Tutors */}
                       <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                         <span className="text-[10px] text-slate-400 font-medium">
-                          পোস্ট আইডি: #{req.id.slice(-6)}
+                          {text('request_post_id_label')} #{req.id.slice(-6)}
                         </span>
 
                         <a
@@ -708,7 +677,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 rounded-xl transition-all shadow-xs"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
-                          <span>টিউশন নিতে যোগাযোগ</span>
+                          <span>{text('request_apply_button')}</span>
                         </a>
                       </div>
                     </div>
@@ -727,22 +696,22 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
             <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 border border-emerald-200 shadow-sm">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-2xl font-bold text-slate-900">রিকোয়েস্ট সফলভাবে জমা হয়েছে!</h3>
+            <h3 className="text-2xl font-bold text-slate-900">{text('request_submit_success_title')}</h3>
             <p className="text-sm text-slate-600 mt-2 font-medium leading-relaxed">
-              আপনার টিউশন রিকোয়েস্ট সফলভাবে নথিভুক্ত হয়েছে। আমাদের টিম খুব দ্রুত উপযুক্ত টিউটর বাছাই করে আপনার সাথে যোগাযোগ করবে।
+              {text('request_submit_success_desc')}
             </p>
 
             <div className="mt-6 pt-4 border-t border-slate-100 space-y-3">
               <a
-                href={`https://wa.me/8801318126412?text=${encodeURIComponent(
-                  `আসসালামু আলাইকুম, আমি Mentorio Pirojpur ওয়েবসাইটে একটি টিউশন রিকোয়েস্ট জমা দিয়েছি:\n- অভিভাবক: ${submittedSuccess.guardian_name}\n- মোবাইল: ${submittedSuccess.guardian_phone}\n- শ্রেণি: ${submittedSuccess.student_class}\n- বিষয়: ${submittedSuccess.subjects}\n- এলাকা: ${submittedSuccess.location}\n- বাজেট: ${submittedSuccess.salary_budget}`
-                )}`}
+                href={whatsappLink(
+                  `আসসালামু আলাইকুম, আমি একটি টিউশন অনুরোধ জমা দিয়েছি:\n- অভিভাবক: ${submittedSuccess.guardian_name}\n- মোবাইল: ${submittedSuccess.guardian_phone}\n- ${submittedSuccess.student_class}\n- ${submittedSuccess.subjects}\n- এলাকা: ${submittedSuccess.location}\n- বাজেট: ${submittedSuccess.salary_budget}`
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition-all text-sm hover:scale-105"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>তাৎক্ষণিক WhatsApp-এ নোটিফাই করুন</span>
+                <span>{text('request_notify_button')}</span>
               </a>
 
               <button
@@ -753,7 +722,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
                 }}
                 className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition-colors cursor-pointer"
               >
-                লাইভ টিউশন রিকোয়েস্ট দেখুন
+                {text('request_view_live_button')}
               </button>
             </div>
           </div>
@@ -763,7 +732,7 @@ export default function TuitionRequestPage({ settings, brandName = 'Mentorio Pir
       {/* Footer */}
       <footer className="bg-slate-900 text-slate-400 py-6 border-t border-slate-800 text-center text-xs font-medium">
         <div className="container-max">
-          <p>© 2026 {brandName}. সর্বস্বত্ব সংরক্ষিত।</p>
+          <p>© {brandName}. {text('request_footer_copyright')}</p>
         </div>
       </footer>
     </div>
