@@ -29,7 +29,7 @@ Mentorio Pirojpur is a modern tutoring marketplace and informational website des
 ## Project structure
 
 ```text
-Next-Gen-Tutors/
+mentorio-pirojpur/
 ├── public/                  # Static assets
 ├── src/                     # Application source code
 │   ├── components/          # Reusable UI sections and pages
@@ -58,8 +58,8 @@ Next-Gen-Tutors/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/miros-scarface-lab/Next-Gen-Tutors.git
-cd Next-Gen-Tutors
+git clone https://github.com/miros-scarface-lab/mentorio-pirojpur.git
+cd mentorio-pirojpur
 ```
 
 ### 2. Install dependencies

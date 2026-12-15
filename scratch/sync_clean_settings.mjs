@@ -45,7 +45,7 @@ async function syncCleanSettings() {
     cta_title: 'কয়েক মিনিটেই আপনার পছন্দের টিউটর খুঁজে নিন',
     cta_description: 'সরাসরি টিউটরের সাথে কথা বলুন — দ্রুত, সহজ এবং ১০০% কমিশন মুক্ত। Mentorio Pirojpur-এর সাথেই যুক্ত থাকুন।',
     cta_badge_text: 'ওয়েব ও মোবাইলে সহজলভ্য',
-    contact_email: 'nextgentutors247@gmail.com',
+    contact_email: 'miros.scarface.lab@gmail.com',
     contact_phone: '01318126412',
     location: 'Pirojpur, Barishal, Bangladesh',
     footer_description: 'অভিজ্ঞ ও দক্ষ টিউটরদের সাথে সরাসরি যোগাযোগ করে পড়াশোনায় সেরা সাফল্য অর্জন করুন। কোনো মিডিয়া ফি ছাড়াই শতভাগ বিশ্বস্ত সেবা।',

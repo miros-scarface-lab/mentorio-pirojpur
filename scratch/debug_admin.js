@@ -35,7 +35,7 @@ async function debugAll() {
     brand_name: 'Mentorio Pirojpur Test',
     hero_title: 'Test Title',
     hero_description: 'Test Desc',
-    contact_email: 'hello@nextgentutors.com',
+    contact_email: 'miros.scarface.lab@gmail.com',
     contact_phone: '+880 1318126412',
     location: 'Dhaka',
     footer_description: 'Footer test',

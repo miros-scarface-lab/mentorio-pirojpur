@@ -2,7 +2,7 @@ export const siteSettingsSchema = [
   {
     category: 'Navbar',
     fields: [
-      { key: 'nav_logo_url', label: 'Logo Image URL', default: '/Blue_and_Yellow_Modern_Next_Generation_Academy_Logo.png' },
+      { key: 'nav_logo_url', label: 'Logo Image URL', default: '/mentorio-pirojpur-logo.png' },
       { key: 'nav_whatsapp_btn', label: 'WhatsApp Button Text', default: 'দ্রুত যোগাযোগ (WhatsApp)' },
       { key: 'nav_home', label: 'Home Link', default: 'হোম' },
       { key: 'nav_find_tutor', label: 'Find Tutor Link', default: 'টিউটর খুঁজুন' },

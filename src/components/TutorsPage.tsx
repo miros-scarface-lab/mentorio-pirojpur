@@ -68,7 +68,7 @@ export default function TutorsPage({ tutors, brandName = '', settings }: TutorsP
         <div className="container-max flex items-center justify-between py-4">
           <a href="/" className="flex items-center gap-3 group">
             <img
-              src="/Blue_and_Yellow_Modern_Next_Generation_Academy_Logo.png"
+              src="/mentorio-pirojpur-logo.png"
               alt={brandName}
               className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
             />
