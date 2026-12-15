@@ -13,6 +13,7 @@ type HeroProps = {
 
 export default function Hero({ settings, title, description, badgeText, imageUrl }: HeroProps) {
   const custom = settings?.custom_texts || {};
+  const hasImage = Boolean(imageUrl);
   const categoryCards = [
     {
       icon: GraduationCap,
@@ -44,9 +45,9 @@ export default function Hero({ settings, title, description, badgeText, imageUrl
     <section id="home" className="relative pt-28 pb-10 lg:pt-36 lg:pb-14 overflow-hidden bg-white border-b border-slate-100">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.12),transparent_38%)] pointer-events-none" />
       <div className="container-max relative z-10">
-        <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-10 lg:gap-14 items-center max-w-7xl mx-auto animate-fade-in-up">
-          <div className="text-center lg:text-left">
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 mb-6">
+        <div className={`grid ${hasImage ? 'lg:grid-cols-[1.1fr_0.9fr]' : ''} gap-10 lg:gap-14 items-center ${hasImage ? 'max-w-7xl' : 'max-w-4xl'} mx-auto animate-fade-in-up`}>
+          <div className={`text-center ${hasImage ? 'lg:text-left' : ''}`}>
+          <div className={`flex flex-wrap items-center justify-center ${hasImage ? 'lg:justify-start' : ''} gap-2.5 mb-6`}>
               {[custom.hero_stat_1, custom.hero_stat_2, custom.hero_stat_3].filter(Boolean).map((item: string, index: number) => (
                 <span key={item} className="inline-flex items-center gap-2 bg-white border border-slate-200 shadow-sm px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-700">
                   <span className={`w-2 h-2 rounded-full ${index === 0 ? 'bg-emerald-500' : index === 1 ? 'bg-blue-500' : 'bg-violet-500'}`} />
@@ -63,11 +64,11 @@ export default function Hero({ settings, title, description, badgeText, imageUrl
           <h1 className="text-4xl sm:text-5xl lg:text-[4.25rem] font-extrabold text-slate-900 leading-[1.08] tracking-tight text-balance">
               {title || ''}
           </h1>
-          <p className="mt-6 text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl mx-auto lg:mx-0 font-medium">
+          <p className={`mt-6 text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl ${hasImage ? 'mx-auto lg:mx-0' : 'mx-auto'} font-medium`}>
               {description || ''}
           </p>
 
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+          <div className={`mt-8 flex flex-col sm:flex-row gap-3 justify-center ${hasImage ? 'lg:justify-start' : ''}`}>
               <a
                 href="/tutors"
                 onClick={(e) => {
@@ -90,16 +91,15 @@ export default function Hero({ settings, title, description, badgeText, imageUrl
             </div>
           </div>
 
-          <div className="relative max-w-xl w-full mx-auto">
+          {imageUrl && (
+            <div className="relative max-w-xl w-full mx-auto">
               <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-indigo-200 via-sky-100 to-emerald-100 blur-xl opacity-80" />
               <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white shadow-2xl shadow-indigo-900/15 bg-gradient-to-br from-indigo-100 via-white to-emerald-50">
-                {imageUrl && (
-                  <img
-                    src={imageUrl}
-                    alt={settings?.brand_name || ''}
-                    className="h-full w-full object-cover"
-                  />
-                )}
+                <img
+                  src={imageUrl}
+                  alt={settings?.brand_name || ''}
+                  className="h-full w-full object-cover"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 rounded-2xl border border-white/30 bg-white/90 p-4 shadow-lg backdrop-blur-md">
                   <div className="flex items-center gap-3">
@@ -117,7 +117,8 @@ export default function Hero({ settings, title, description, badgeText, imageUrl
                 </div>
               </div>
             </div>
-          </div>
+          )}
+        </div>
 
         <div className="mt-12 sm:mt-16">
           <div className="text-center mb-6">

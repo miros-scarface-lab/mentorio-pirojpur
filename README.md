@@ -119,7 +119,8 @@ This project is set up for deployment on Vercel, and the repository includes a `
 
 - Public content is loaded from Supabase tables such as `site_settings`, `tutors`, `testimonials`, and `quick_questions`.
 - After deploying, apply `supabase/migrations/20261215100000_bangla_cms_content.sql` in the Supabase SQL Editor. It seeds Bangla copy and editable page options while retaining existing custom text values.
-- Sign in at `/admin` and use **Settings → Advanced Text Customizations** to change public copy, filters, tuition form choices, and section imagery. Tutor, testimonial, and quick-question records are managed in their corresponding admin tabs.
+- Sign in at `/admin` to manage public content. In **Settings**, admins can upload, replace, paste a URL for, or remove the site logo, hero image, and step images; use **Save Settings** to publish changes. Tutor profile and project images can be uploaded, replaced, or removed in **Tutors**.
+- **Settings → Advanced Text Customizations** also manages public copy, filters, tuition form choices, and other section text. Testimonials and quick questions are managed in their corresponding admin tabs.
 - The public tuition feed shows Supabase records only; it does not display sample/demo requests.
 
 ## License

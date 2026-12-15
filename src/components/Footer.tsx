@@ -41,11 +41,13 @@ export default function Footer({ settings, brandName = '', description, email = 
           {/* Brand Column */}
           <div className="lg:col-span-1">
             <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} className="flex items-center gap-3 mb-4">
-              <img
-                src={settings?.custom_texts?.nav_logo_url || ''}
-                alt={brandName}
-                className="w-12 h-12 object-contain rounded-xl bg-white p-1"
-              />
+              {settings?.custom_texts?.nav_logo_url && (
+                <img
+                  src={settings.custom_texts.nav_logo_url}
+                  alt={brandName}
+                  className="w-12 h-12 object-contain rounded-xl bg-white p-1"
+                />
+              )}
               <span className="font-display text-lg font-bold text-white">
                 {brandName}
               </span>

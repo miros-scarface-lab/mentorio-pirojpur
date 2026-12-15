@@ -32,11 +32,13 @@ export default function Navbar({ settings }: { settings?: SiteSettings | null })
     >
       <nav className="container-max flex items-center justify-between py-4">
         <a href="/" onClick={(e) => handleNavClick(e, '/')} className="flex items-center gap-3 group">
-          <img
-            src={settings?.custom_texts?.nav_logo_url || ''}
-            alt={settings?.brand_name || ''}
-            className="w-12 h-12 object-contain group-hover:scale-105 transition-transform"
-          />
+          {settings?.custom_texts?.nav_logo_url && (
+            <img
+              src={settings.custom_texts.nav_logo_url}
+              alt={settings?.brand_name || ''}
+              className="w-12 h-12 object-contain group-hover:scale-105 transition-transform"
+            />
+          )}
           <span className="font-display text-xl font-bold tracking-tight text-ink-900">
             {settings?.brand_name ? (
               <>

@@ -67,11 +67,13 @@ export default function TutorsPage({ tutors, brandName = '', settings }: TutorsP
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div className="container-max flex items-center justify-between py-4">
           <a href="/" className="flex items-center gap-3 group">
-            <img
-              src="/mentorio-pirojpur-logo.png"
-              alt={brandName}
-              className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
-            />
+            {settings?.custom_texts?.nav_logo_url && (
+              <img
+                src={settings.custom_texts.nav_logo_url}
+                alt={brandName}
+                className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
+              />
+            )}
             <span className="font-display text-lg font-bold tracking-tight text-slate-900">
               {brandName.split(' ')[0]} <span className="text-indigo-600">{brandName.split(' ').slice(1).join(' ')}</span>
             </span>

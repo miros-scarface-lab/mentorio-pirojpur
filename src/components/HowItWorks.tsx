@@ -44,18 +44,18 @@ export default function HowItWorks({ settings, title, subtitle }: HowItWorksProp
             >
               <div>
                 {/* Image */}
-                <div className="relative w-full h-36 rounded-lg overflow-hidden mb-5 border border-slate-200/80">
-                  {imageUrl && (
+                {imageUrl && (
+                  <div className="relative w-full h-36 rounded-lg overflow-hidden mb-5 border border-slate-200/80">
                     <img
                       src={imageUrl}
                       alt={title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                  )}
-                  <div className="absolute top-2 left-2 bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-md shadow">
-                    {settings?.custom_texts?.how_it_works_step_prefix || ''} {String(i + 1).padStart(2, '0')}
+                    <div className="absolute top-2 left-2 bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-md shadow">
+                      {settings?.custom_texts?.how_it_works_step_prefix || ''} {String(i + 1).padStart(2, '0')}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-indigo-600 transition-colors">
                   {title}

@@ -51,7 +51,7 @@ const defaultSettings: SiteSettings = {
   hero_description:
     'বুয়েট, ঢাকা বিশ্ববিদ্যালয়, আইইউটি ও মেডিকেল সহ শীর্ষ বিশ্ববিদ্যালয়ের অভিজ্ঞ ও বিশ্বস্ত টিউটরদের সাথে সরাসরি যোগাযোগ করুন। কোনো মধ্যস্বত্বভোগী বা কমিশন ছাড়াই।',
   hero_badge_text: '১০০% কমিশন-মুক্ত প্ল্যাটফর্ম',
-  hero_image_url: 'https://images.pexels.com/photos/5311406/pexels-photo-5311406.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+  hero_image_url: '',
   features_title: 'আমাদের প্ল্যাটফর্মের বিশেষ সুবিধাসমূহ',
   features_subtitle: 'অভিভাবক ও শিক্ষকদের মধ্যে সরাসরি যোগাযোগের সুবিধাজনক সিস্টেম।',
   how_it_works_title: 'কীভাবে আপনার টিউটর খুঁজে পাবেন',
@@ -113,6 +113,100 @@ const emptyTestimonial: TestimonialForm = {
   is_published: true,
 };
 
+const compressImage = (file: File, maxDimension = 1600): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Choose an image file.'));
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      reject(new Error('Image files must be 15 MB or smaller.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        reject(new Error('Could not read the selected image.'));
+        return;
+      }
+
+      const image = new Image();
+      image.onerror = () => reject(new Error('The selected file is not a supported image.'));
+      image.onload = () => {
+        if (!image.naturalWidth || !image.naturalHeight) {
+          reject(new Error('The selected image has invalid dimensions.'));
+          return;
+        }
+
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+
+        if (!context) {
+          reject(new Error('Could not process the selected image.'));
+          return;
+        }
+
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const type = file.type === 'image/jpeg' || file.type === 'image/webp'
+          ? file.type
+          : 'image/png';
+        canvas.toBlob(
+          (blob) => blob
+            ? resolve(blob)
+            : reject(new Error('Could not process the selected image.')),
+          type,
+          0.84
+        );
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not prepare the image for saving.'));
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Could not prepare the image for saving.'));
+    };
+    reader.readAsDataURL(blob);
+  });
+
+const uploadAdminImage = async (
+  file: File,
+  prefix: string,
+  maxDimension = 1600
+): Promise<{ url: string; storageWarning?: string }> => {
+  const image = await compressImage(file, maxDimension);
+  const extension = image.type === 'image/jpeg' ? 'jpg' : image.type === 'image/webp' ? 'webp' : 'png';
+  const safePrefix = prefix.replace(/[^a-z0-9_-]/gi, '_');
+  const fileName = `${safePrefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${extension}`;
+  const { data, error } = await supabase.storage.from('tutor-avatars').upload(fileName, image, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: image.type,
+  });
+
+  if (error || !data) {
+    return {
+      url: await blobToDataUrl(image),
+      storageWarning: error?.message || 'Storage returned no uploaded file.',
+    };
+  }
+
+  const { data: publicUrlData } = supabase.storage.from('tutor-avatars').getPublicUrl(fileName);
+  if (!publicUrlData.publicUrl) throw new Error('Could not get the uploaded image URL.');
+  return { url: publicUrlData.publicUrl };
+};
+
 export default function AdminPanel() {
   const [sessionReady, setSessionReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -139,6 +233,7 @@ export default function AdminPanel() {
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingProjectImage, setUploadingProjectImage] = useState(false);
+  const [uploadingSettingsImage, setUploadingSettingsImage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const [projectForm, setProjectForm] = useState<TutorProject>({
@@ -147,6 +242,7 @@ export default function AdminPanel() {
     image_url: '',
     link_url: '',
   });
+  const [editingProjectIndex, setEditingProjectIndex] = useState<number | null>(null);
 
   const loadCms = useCallback(async () => {
     const [settingsResult, tutorsResult, tuitionResult, testimonialsResult, questionsResult, requestsResult] = await Promise.all([
@@ -254,6 +350,11 @@ export default function AdminPanel() {
 
   const saveSettings = async (event: FormEvent) => {
     event.preventDefault();
+    if (uploadingSettingsImage) {
+      showNotification('Wait for the image upload to finish before saving settings.');
+      return;
+    }
+
     const ok = await save(
       () => supabase.from('site_settings').upsert(settings, { onConflict: 'singleton' }),
       'Website settings saved successfully.'
@@ -269,6 +370,11 @@ export default function AdminPanel() {
 
   const saveTutor = async (event: FormEvent) => {
     event.preventDefault();
+    if (uploadingImage || uploadingProjectImage) {
+      showNotification('Wait for the image upload to finish before saving the tutor profile.');
+      return;
+    }
+
     const currentProjects = tutorForm.projects || [];
     const payload = {
       ...tutorForm,
@@ -344,6 +450,7 @@ export default function AdminPanel() {
       setTutorForm(emptyTutor);
       setEditingId(null);
       setProjectForm({ title: '', description: '', image_url: '', link_url: '' });
+      setEditingProjectIndex(null);
       await loadCms();
       try {
         localStorage.removeItem('mentorio_cms_data_cache_v2');
@@ -591,13 +698,91 @@ export default function AdminPanel() {
     }
   };
 
+  const updateSettingsImage = (key: string, value: string) => {
+    setSettings((prev) => key === 'hero_image_url'
+      ? { ...prev, hero_image_url: value }
+      : { ...prev, custom_texts: { ...(prev.custom_texts || {}), [key]: value } });
+  };
+
+  const handleSettingsImageUpload = async (event: React.ChangeEvent<HTMLInputElement>, key: string) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploadingSettingsImage(key);
+    try {
+      const result = await uploadAdminImage(file, `site_${key}`);
+      updateSettingsImage(key, result.url);
+      showNotification(result.storageWarning
+        ? `Image ready. Storage upload failed, so a compressed copy is in settings. Save Settings to publish: ${result.storageWarning}`
+        : 'Image uploaded. Save Settings to publish the change.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      showNotification(`Image upload failed: ${message}`);
+    } finally {
+      setUploadingSettingsImage(null);
+      event.target.value = '';
+    }
+  };
+
+  const renderSettingsImageEditor = (label: string, key: string, value: string, placeholder: string) => (
+    <div className="space-y-3">
+      <div className="flex items-center gap-4">
+        <div className="w-28 h-20 rounded-xl border border-ink-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+          {value ? (
+            <img src={value} alt={label} className="w-full h-full object-contain" />
+          ) : (
+            <ImageIcon className="w-7 h-7 text-ink-300" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <input
+            className="admin-input"
+            value={value}
+            onChange={(event) => updateSettingsImage(key, event.target.value)}
+            placeholder={placeholder}
+            aria-label={`${label} image URL`}
+            disabled={uploadingSettingsImage === key}
+          />
+          <p className="text-xs text-ink-500 mt-1">Upload an image or paste its URL. Save Settings to publish.</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="admin-secondary inline-flex items-center gap-2 cursor-pointer">
+          <Upload className="w-4 h-4" />
+          <span>{uploadingSettingsImage === key ? 'Uploading...' : 'Upload image'}</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={uploadingSettingsImage !== null}
+            onChange={(event) => void handleSettingsImageUpload(event, key)}
+          />
+        </label>
+        {value && (
+          <button
+            type="button"
+            className="admin-secondary inline-flex items-center gap-2"
+            onClick={() => updateSettingsImage(key, '')}
+            disabled={uploadingSettingsImage !== null}
+          >
+            <Trash2 className="w-4 h-4" />
+            Remove image
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   const addProjectToTutor = () => {
     if (!projectForm.title.trim()) {
       showNotification('Please provide a project or work title.');
       return;
     }
+    const existingProject = editingProjectIndex === null
+      ? undefined
+      : tutorForm.projects?.[editingProjectIndex];
     const newProj: TutorProject = {
-      id: `proj_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      id: existingProject?.id || `proj_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       title: projectForm.title.trim(),
       description: projectForm.description.trim(),
       image_url: projectForm.image_url.trim(),
@@ -605,15 +790,19 @@ export default function AdminPanel() {
     };
     setTutorForm((prev) => ({
       ...prev,
-      projects: [...(prev.projects || []), newProj],
+      projects: editingProjectIndex === null
+        ? [...(prev.projects || []), newProj]
+        : (prev.projects || []).map((project, index) => index === editingProjectIndex ? newProj : project),
     }));
+    const wasEditing = editingProjectIndex !== null;
+    setEditingProjectIndex(null);
     setProjectForm({
       title: '',
       description: '',
       image_url: '',
       link_url: '',
     });
-    showNotification('Project / Work item added to list!');
+    showNotification(wasEditing ? 'Project / Work item updated.' : 'Project / Work item added to list!');
   };
 
   const removeProjectFromTutor = (index: number) => {
@@ -621,6 +810,12 @@ export default function AdminPanel() {
       ...prev,
       projects: (prev.projects || []).filter((_, i) => i !== index),
     }));
+    if (editingProjectIndex === index) {
+      setEditingProjectIndex(null);
+      setProjectForm({ title: '', description: '', image_url: '', link_url: '' });
+    } else if (editingProjectIndex !== null && editingProjectIndex > index) {
+      setEditingProjectIndex(editingProjectIndex - 1);
+    }
     showNotification('Project item removed.');
   };
 
@@ -666,6 +861,7 @@ export default function AdminPanel() {
 
   const startTutorEdit = (item: Tutor) => {
     setEditingId(item.id);
+    setEditingProjectIndex(null);
     setTutorForm({
       name: item.name,
       department: item.department || '',
@@ -1085,7 +1281,7 @@ export default function AdminPanel() {
                 <a href="#cat-8" className="text-sm font-semibold text-ink-600 hover:bg-primary-50 hover:text-primary-600 px-3 py-2 rounded-xl transition-colors">8. Advanced Texts</a>
               </nav>
               <div className="mt-6 pt-6 border-t border-ink-100">
-                <button disabled={saving} className="admin-button w-full shadow-md justify-center" type="submit">
+                <button disabled={saving || uploadingSettingsImage !== null} className="admin-button w-full shadow-md justify-center" type="submit">
                   <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Settings'}
                 </button>
               </div>
@@ -1095,7 +1291,7 @@ export default function AdminPanel() {
             <div className="flex-1 min-w-0 bg-white rounded-3xl border border-ink-100 p-6 sm:p-8 shadow-sm space-y-12">
               <div className="flex items-center justify-between sm:hidden mb-2">
                 <h2 className="text-xl font-bold text-ink-900">Settings</h2>
-                <button disabled={saving} className="admin-button px-4 py-2 text-xs" type="submit">
+                <button disabled={saving || uploadingSettingsImage !== null} className="admin-button px-4 py-2 text-xs" type="submit">
                   <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save'}
                 </button>
               </div>
@@ -1151,13 +1347,8 @@ export default function AdminPanel() {
                     onChange={(e) => setSettings({ ...settings, hero_badge_text: e.target.value })}
                   />
                 </Field>
-                <Field label="Hero Image URL">
-                  <input
-                    className="admin-input"
-                    value={settings.hero_image_url || ''}
-                    onChange={(e) => setSettings({ ...settings, hero_image_url: e.target.value })}
-                    placeholder="https://..."
-                  />
+                <Field label="Hero Image">
+                  {renderSettingsImageEditor('Hero', 'hero_image_url', settings.hero_image_url || '', 'https://...')}
                 </Field>
                 <Field label="Hero Main Title" className="md:col-span-2">
                   <textarea
@@ -1315,25 +1506,33 @@ export default function AdminPanel() {
                   <div key={section.category} className="bg-ink-50 p-6 rounded-2xl border border-ink-100 shadow-sm">
                     <h4 className="text-md font-bold text-ink-900 mb-4">{8 + idx}. {section.category}</h4>
                     <div className="grid md:grid-cols-2 gap-5">
-                      {section.fields.map(f => (
-                        <Field key={f.key} label={f.label} className={f.key.includes('desc') || f.key.includes('msg') || f.key.includes('options') || f.key.includes('support_links') ? "md:col-span-2" : ""}>
-                          {f.key.includes('desc') || f.key.includes('msg') || f.key.includes('options') || f.key.includes('support_links') ? (
+                      {section.fields.map((f) => {
+                        const value = settings.custom_texts?.[f.key] || '';
+                        const isImageField = f.key === 'nav_logo_url' || f.key.endsWith('_image_url') || f.key === 'cta_placeholder_img';
+                        const isMultilineField = f.key.includes('desc') || f.key.includes('msg') || f.key.includes('options') || f.key.includes('support_links');
+
+                        return (
+                        <Field key={f.key} label={f.label} className={isImageField || isMultilineField ? 'md:col-span-2' : ''}>
+                          {isImageField ? (
+                            renderSettingsImageEditor(f.label, f.key, value, f.default)
+                          ) : isMultilineField ? (
                             <textarea
                               className="admin-input min-h-20"
-                              value={settings.custom_texts?.[f.key] || ''}
+                              value={value}
                               onChange={(e) => setSettings(prev => ({ ...prev, custom_texts: { ...prev.custom_texts, [f.key]: e.target.value } }))}
                               placeholder={f.default}
                             />
                           ) : (
                             <input
                               className="admin-input"
-                              value={settings.custom_texts?.[f.key] || ''}
+                              value={value}
                               onChange={(e) => setSettings(prev => ({ ...prev, custom_texts: { ...prev.custom_texts, [f.key]: e.target.value } }))}
                               placeholder={f.default}
                             />
                           )}
                         </Field>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -1362,6 +1561,8 @@ export default function AdminPanel() {
             onCancel={() => {
               setEditingId(null);
               setTutorForm(emptyTutor);
+              setProjectForm({ title: '', description: '', image_url: '', link_url: '' });
+              setEditingProjectIndex(null);
             }}
             form={
               <div className="grid md:grid-cols-2 gap-4">
@@ -1598,14 +1799,26 @@ export default function AdminPanel() {
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => removeProjectFromTutor(idx)}
-                            className="text-error-600 hover:text-error-700 bg-error-50 hover:bg-error-100 p-2.5 rounded-xl transition-colors shrink-0"
-                            title="Remove Project"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingProjectIndex(idx);
+                                setProjectForm({ ...proj });
+                              }}
+                              className="admin-secondary text-xs"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeProjectFromTutor(idx)}
+                              className="text-error-600 hover:text-error-700 bg-error-50 hover:bg-error-100 p-2.5 rounded-xl transition-colors"
+                              title="Remove Project"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1614,8 +1827,12 @@ export default function AdminPanel() {
                   {/* Add New Project Card */}
                   <div className="bg-ink-50/80 p-5 rounded-2xl border border-dashed border-ink-300 space-y-4">
                     <h5 className="text-xs font-bold text-ink-700 uppercase tracking-wider flex items-center gap-1.5">
-                      <Plus className="w-4 h-4 text-primary-600" />
-                      <span>নতুন প্রজেক্ট বা কাজের লিংক যুক্ত করুন (Add New Project / Work)</span>
+                      {editingProjectIndex === null
+                        ? <Plus className="w-4 h-4 text-primary-600" />
+                        : <ImageIcon className="w-4 h-4 text-primary-600" />}
+                      <span>{editingProjectIndex === null
+                        ? 'নতুন প্রজেক্ট বা কাজের লিংক যুক্ত করুন (Add New Project / Work)'
+                        : 'প্রজেক্টের তথ্য ও ছবি সম্পাদনা করুন (Edit Project / Work)'}</span>
                     </h5>
 
                     <div className="grid md:grid-cols-2 gap-4">
@@ -1706,11 +1923,24 @@ export default function AdminPanel() {
                       <button
                         type="button"
                         onClick={addProjectToTutor}
+                        disabled={uploadingProjectImage}
                         className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all hover:scale-[1.02] active:scale-95"
                       >
-                        <Plus className="w-4 h-4" />
-                        <span>প্রজেক্ট তালিকায় যোগ করুন (Add to Projects List)</span>
+                        {editingProjectIndex === null ? <Plus className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+                        <span>{editingProjectIndex === null ? 'প্রজেক্ট তালিকায় যোগ করুন (Add to Projects List)' : 'প্রজেক্ট আপডেট করুন (Update Project)'}</span>
                       </button>
+                      {editingProjectIndex !== null && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProjectIndex(null);
+                            setProjectForm({ title: '', description: '', image_url: '', link_url: '' });
+                          }}
+                          className="admin-secondary ml-2"
+                        >
+                          Cancel
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

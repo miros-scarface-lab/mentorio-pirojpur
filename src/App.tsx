@@ -30,6 +30,7 @@ function App() {
 
   useEffect(() => {
     const settings = data.settings;
+    const logoUrl = settings?.custom_texts?.nav_logo_url || '';
     const pageTitle = currentPath === '/tutors'
       ? settings?.custom_texts?.seo_tutors_title || settings?.custom_texts?.tutors_page_title
       : currentPath === '/request-tuition'
@@ -51,6 +52,20 @@ function App() {
       document.querySelector('meta[name="title"]')?.setAttribute('content', fullTitle);
       document.querySelector('meta[property="og:title"]')?.setAttribute('content', fullTitle);
       document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', fullTitle);
+    }
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const socialImage = logoUrl.startsWith('/')
+      ? `${window.location.origin}${logoUrl}`
+      : logoUrl;
+    if (favicon) {
+      if (logoUrl) favicon.href = socialImage;
+      else favicon.removeAttribute('href');
+    }
+    for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+      const imageMeta = document.querySelector<HTMLMetaElement>(selector);
+      if (!imageMeta) continue;
+      if (socialImage) imageMeta.content = socialImage;
+      else imageMeta.removeAttribute('content');
     }
   }, [currentPath, data.settings]);
 
